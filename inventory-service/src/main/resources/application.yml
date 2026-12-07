@@ -1,0 +1,15 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: inventory-service
+  datasource:
+    url: ${INVENTORY_JDBC_URL}
+    username: ${INVENTORY_DB_USER}
+    password: ${INVENTORY_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+inventory:
+  api-password: ${INVENTORY_API_PASSWORD}

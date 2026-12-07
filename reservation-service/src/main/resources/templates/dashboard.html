@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disponibilités · ENSET Réservations</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body><main>
+  <header class="topbar">
+    <p class="eyebrow">ENSET · DÉMONSTRATION</p>
+    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Se déconnecter</button></form>
+  </header>
+  <h1>Disponibilité des ressources</h1>
+  <p>Consultez les salles, le terrain et les quantités de matériel par créneau.</p>
+  <form th:action="@{/disponibilites}" method="get" class="filters">
+    <label>Date <input name="date" type="date" th:value="${date}" required></label>
+    <label>Début <input name="start" type="time" th:value="${start}" required></label>
+    <label>Fin <input name="end" type="time" th:value="${end}" required></label>
+    <button type="submit">Vérifier</button>
+  </form>
+  <p class="hint">Heure de Casablanca · Disponibilité indicative · Aucun créneau n’est réservé par cette consultation.</p>
+  <p class="notice" th:if="${validationError != null}" th:text="${validationError}" role="alert"></p>
+  <p class="notice" th:if="${inventoryDown}" role="alert">Disponibilité non vérifiée. L’inventaire ne répond pas. Réessayez dans un instant.</p>
+  <p th:if="${validationError == null and !inventoryDown and #lists.isEmpty(rows)}">Aucune ressource n’est encore enregistrée.</p>
+  <section aria-label="Résultats du créneau" class="grid" th:unless="${#lists.isEmpty(rows)}">
+    <article class="card" th:each="row : ${rows}">
+      <p class="eyebrow" th:text="${row.kindLabel}"></p>
+      <h2 th:text="${row.name()}"></h2>
+      <span class="pill" th:classappend="${row.status().name().toLowerCase()}" th:text="${row.statusLabel}"></span>
+      <p th:if="${row.equipment}" th:text="|${row.freeUnits()} / ${row.stock()} unité(s) disponible(s)|"></p>
+    </article>
+  </section>
+</main></body>
+</html>

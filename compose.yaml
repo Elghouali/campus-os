@@ -1,0 +1,55 @@
+services:
+  inventory-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: ${INVENTORY_DB_PASSWORD:?Set INVENTORY_DB_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - inventory-data:/var/lib/postgresql/data
+    networks: [data]
+
+  inventory-service:
+    build:
+      context: .
+      args:
+        MODULE: inventory-service
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      INVENTORY_JDBC_URL: jdbc:postgresql://inventory-db:5432/inventory
+      INVENTORY_DB_USER: inventory
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?Set INVENTORY_DB_PASSWORD in .env}
+      INVENTORY_API_PASSWORD: ${INVENTORY_API_PASSWORD:?Set INVENTORY_API_PASSWORD in .env}
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+    networks: [services, data]
+
+  reservation-service:
+    build:
+      context: .
+      args:
+        MODULE: reservation-service
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      INVENTORY_BASE_URL: http://inventory-service:8081
+      INVENTORY_API_PASSWORD: ${INVENTORY_API_PASSWORD:?Set INVENTORY_API_PASSWORD in .env}
+      CLUB_DEMO_PASSWORD: ${CLUB_DEMO_PASSWORD:?Set CLUB_DEMO_PASSWORD in .env}
+      ADE_DEMO_PASSWORD: ${ADE_DEMO_PASSWORD:?Set ADE_DEMO_PASSWORD in .env}
+    depends_on: [inventory-service]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    networks: [services]
+
+networks:
+  services:
+  data:
+    internal: true
+
+volumes:
+  inventory-data:

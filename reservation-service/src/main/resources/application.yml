@@ -1,0 +1,13 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+spring:
+  application:
+    name: reservation-service
+reservation:
+  inventory-url: ${INVENTORY_BASE_URL}
+  inventory-password: ${INVENTORY_API_PASSWORD}

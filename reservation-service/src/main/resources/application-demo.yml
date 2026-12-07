@@ -1,0 +1,4 @@
+reservation:
+  demo:
+    club-password: ${CLUB_DEMO_PASSWORD}
+    ade-password: ${ADE_DEMO_PASSWORD}
