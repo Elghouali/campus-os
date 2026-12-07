@@ -68,7 +68,7 @@ Si la validation échoue, corriger `.env` avant de lancer `up`. La [validation s
 
 Ouvrir [http://localhost:8080](http://localhost:8080) (ou le port choisi). Se connecter avec `club-demo` ou `ade-demo` et le mot de passe correspondant dans `.env`. Choisir le **16 décembre 2026, de 10:00 à 12:00** (heure de Casablanca) : salle démo A occupée, B disponible, C indisponible et **1 micro sur 3** disponible.
 
-Seule l’interface web est exposée sur localhost. Inventory et PostgreSQL ne publient pas de port. Ce profil et ses données fictives ne sont pas destinés à un déploiement réel.
+Seule l’interface web est exposée sur `127.0.0.1`, port `8080` par défaut (`WEB_PORT` pour le changer). Inventory écoute sur `8081` et PostgreSQL sur `5432` dans leurs réseaux Docker, sans publication sur le poste. Ce profil et ses données fictives ne sont pas destinés à un déploiement réel.
 
 ### 4. Diagnostiquer ou arrêter
 

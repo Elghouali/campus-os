@@ -77,4 +77,19 @@ class DashboardTest {
                 .andExpect(status().isOk()).andExpect(model().attributeExists("validationError"));
         verifyNoInteractions(inventory);
     }
+
+    @Test
+    void authenticatedAccountWithoutClubOrAdeRoleCannotSeeDashboard() throws Exception {
+        mvc.perform(get("/disponibilites").with(user("viewer").roles("VIEWER")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(inventory);
+    }
+
+    @Test
+    void invalidCalendarDateDoesNotCallInventory() throws Exception {
+        mvc.perform(get("/disponibilites").param("date", "2026-02-30")
+                .with(user("club-demo").roles("CLUB")))
+                .andExpect(status().isOk()).andExpect(model().attributeExists("validationError"));
+        verifyNoInteractions(inventory);
+    }
 }

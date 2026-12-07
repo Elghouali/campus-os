@@ -74,4 +74,21 @@ class AvailabilityIntegrationTest {
                 .param("end", "2026-12-16T10:00:00Z").with(httpBasic("inventory-client", "inventory-test-only")))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void returnsZeroFreeUnitsWhenConcurrentOccupanciesUseAllStock() throws Exception {
+        occupy("m", "09:30", "10:30", 1);
+        mvc.perform(get("/internal/v1/availability").param("start", "2026-12-16T09:00:00Z")
+                .param("end", "2026-12-16T11:00:00Z").with(httpBasic("inventory-client", "inventory-test-only")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[3].freeUnits").value(0))
+                .andExpect(jsonPath("$[3].status").value("OCCUPIED"));
+    }
+
+    @Test
+    void rejectsIntervalsLongerThanTheDashboardSupports() throws Exception {
+        mvc.perform(get("/internal/v1/availability").param("start", "2026-12-16T09:00:00Z")
+                .param("end", "2026-12-17T10:01:00Z").with(httpBasic("inventory-client", "inventory-test-only")))
+                .andExpect(status().isBadRequest());
+    }
 }
