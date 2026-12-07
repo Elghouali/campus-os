@@ -11,17 +11,89 @@ Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l
 
 **Pas encore implémenté** : création et validation des demandes, comptes nominatifs persistés, modifications du catalogue via UI, réservation de ressources et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
 
-## Démarrer la démonstration
+## Démarrage local avec Docker Compose
 
-1. Installer Docker et Docker Compose. Copier .env.example vers .env puis renseigner quatre mots de passe distincts et aléatoires. Le mot de passe API doit faire au moins 16 caractères et les deux mots de passe de connexion au moins 12.
-2. Exécuter `docker compose up --build`.
-3. Ouvrir `http://localhost:8080` (ou le port WEB_PORT). Se connecter avec `club-demo` ou `ade-demo` et le mot de passe correspondant dans .env.
-4. Choisir le 16/12/2026, 10:00–12:00, heure de Casablanca : la salle démo A est occupée, la B est disponible et la C est indisponible. Les données de démonstration sont datées pour rendre la vérification reproductible.
+La V1 se lance sans installer Java ni Maven sur le poste. Il faut Git et un Docker en cours d’exécution : Docker Desktop sous Windows ou Docker Engine et le plugin Compose V2 sous Linux. Ouvrir PowerShell ou un terminal Bash.
 
-Seule l’interface web est exposée sur localhost. Inventory et PostgreSQL ne publient pas de port. Ne pas réutiliser un volume de démo pour un futur déploiement réel.
+### 1. Récupérer la branche V1
 
-### Vérifier
+```sh
+git --version
+docker compose version
+docker info
+git clone --branch feat/v1-availability https://github.com/Elghouali/enset-reservations.git
+cd enset-reservations
+```
 
-Java 21 et Maven : `mvn verify`. Les tests Inventory utilisent H2 en local par défaut; la CI utilise PostgreSQL avec une base de test dédiée, jamais une base existante avec des données. Le portail Reservation ne possède pas encore de base : elle sera ajoutée avec le cycle de vie des demandes.
+Si le dépôt est déjà cloné, ouvrir son dossier et faire `git fetch origin`, puis `git switch feat/v1-availability` et `git pull --ff-only`. Après fusion de la PR, la V1 sera aussi disponible sur `main`.
 
-En cas de panne d’Inventory, le portail affiche « Disponibilité non vérifiée » plutôt que des créneaux libres.
+### 2. Créer le fichier de configuration local
+
+Ne pas recopier le modèle si `.env` existe déjà : ouvrir le fichier existant.
+
+**Windows (PowerShell)**
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+**Linux (Bash)**
+
+```bash
+[ -f .env ] || cp .env.example .env
+nano .env
+```
+
+Renseigner quatre mots de passe **aléatoires et différents**. Pour cette démo, des valeurs de 24 à 32 caractères alphanumériques évitent les problèmes de guillemets ou d’interpolation. L’API exige au moins 16 caractères et les comptes web au moins 12.
+
+- `INVENTORY_DB_PASSWORD` : mot de passe PostgreSQL.
+- `INVENTORY_API_PASSWORD` : secret entre Reservation et Inventory.
+- `CLUB_DEMO_PASSWORD` : connexion web `club-demo`.
+- `ADE_DEMO_PASSWORD` : connexion web `ade-demo`.
+
+Laisser `WEB_PORT=8080`, ou choisir `8082` si 8080 est déjà utilisé. Enregistrer le fichier. Ne jamais commiter `.env`, ni partager son contenu.
+
+### 3. Valider et lancer
+
+Depuis le dossier contenant `compose.yaml` :
+
+```sh
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+```
+
+Si la validation échoue, corriger `.env` avant de lancer `up`. La [validation silencieuse](https://docs.docker.com/reference/cli/docker/compose/config/) évite d’afficher les secrets interpolés dans le terminal.
+
+Ouvrir [http://localhost:8080](http://localhost:8080) (ou le port choisi). Se connecter avec `club-demo` ou `ade-demo` et le mot de passe correspondant dans `.env`. Choisir le **16 décembre 2026, de 10:00 à 12:00** (heure de Casablanca) : salle démo A occupée, B disponible, C indisponible et **1 micro sur 3** disponible.
+
+Seule l’interface web est exposée sur localhost. Inventory et PostgreSQL ne publient pas de port. Ce profil et ses données fictives ne sont pas destinés à un déploiement réel.
+
+### 4. Diagnostiquer ou arrêter
+
+```sh
+docker compose ps -a
+docker compose logs --tail=80 inventory-db inventory-service reservation-service
+docker compose logs -f reservation-service
+```
+
+`Ctrl+C` quitte le suivi des logs sans arrêter les conteneurs lancés en arrière-plan. Si le portail n’est pas accessible, vérifier que Docker est lancé, que `reservation-service` est démarré et que le port n’est pas pris. Si le dashboard indique « Disponibilité non vérifiée », vérifier les logs d’Inventory et de PostgreSQL.
+
+```sh
+docker compose down
+```
+
+Cette commande arrête la démo et conserve les données PostgreSQL. **Uniquement pour réinitialiser une démo sans données à garder**, `docker compose down --volumes` supprime son volume PostgreSQL avant le prochain démarrage. Une modification du mot de passe PostgreSQL dans `.env` ne change pas celui d’une base déjà initialisée. [Documentation Docker sur l’arrêt et les volumes](https://docs.docker.com/reference/cli/docker/compose/down/).
+
+### Tests pour le développement
+
+Avec Java 21 et Maven installés localement :
+
+```sh
+java -version
+mvn -version
+mvn verify
+```
+
+Inventory utilise H2 par défaut pour les tests locaux. La CI exécute aussi les tests sur PostgreSQL avec une base dédiée : ne jamais pointer les variables `TEST_INVENTORY_*` vers une base contenant des données à conserver.
