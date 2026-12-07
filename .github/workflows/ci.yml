@@ -1,6 +1,7 @@
 name: V1 verification
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -50,8 +51,25 @@ jobs:
           done
       - name: Validate default and custom port mappings
         run: python3 scripts/check_compose_ports.py
-      - name: Build and start the Compose stack
-        run: docker compose up --build --detach --wait --wait-timeout 120
+      - name: Build the Compose images
+        shell: bash
+        env:
+          COMPOSE_PARALLEL_LIMIT: "1"
+        run: |
+          build_log="$(mktemp)"
+          trap 'rm -f "$build_log"' EXIT
+          for attempt in 1 2 3; do
+            if docker compose --progress plain build 2>&1 | tee "$build_log"; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'status code: 429|Too Many Requests \(429\)' "$build_log"; then
+              exit 1
+            fi
+            echo "Maven Central returned HTTP 429; waiting before retry $((attempt + 1))/3."
+            sleep "$((attempt * 20))"
+          done
+      - name: Start the Compose stack
+        run: docker compose up --no-build --detach --wait --wait-timeout 120
       - name: Check actual published ports
         run: python3 scripts/check_compose_ports.py running
       - name: Log in as Club and ADE and verify the dashboard
