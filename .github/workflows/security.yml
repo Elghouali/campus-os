@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - name: Scan source for exposed secrets
         run: |
-          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --scanners secret --skip-dirs /src/.git --exit-code 1 --severity HIGH,CRITICAL /src
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --offline-scan --scanners secret --skip-dirs /src/.git --exit-code 1 --severity HIGH,CRITICAL /src
       - name: Build images for dependency and OS scanning
         run: |
           docker build --build-arg MODULE=inventory-service -t campus-inventory:audit .
