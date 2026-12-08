@@ -35,7 +35,7 @@ class RequestService {
         return inventory.availability(offset(time(event,"starts_at")),offset(time(event,"ends_at")));
     }
     List<Map<String,Object>> own(String user){
-        return db.queryForList("select q.*,e.title from campus_request q join campus_event e on e.id=q.event_id join campus_club c on e.club_id=c.id where c.representative=? order by q.id desc",user);
+        return db.queryForList("select q.id,q.event_id,q.status,e.title,case when q.status in ('CORRECTION','REJECTED') then q.note else '' end as note from campus_request q join campus_event e on e.id=q.event_id join campus_club c on e.club_id=c.id where c.representative=? order by q.id desc",user);
     }
     List<Map<String,Object>> all(){
         return db.queryForList("select q.*,e.title,c.name as club_name from campus_request q join campus_event e on e.id=q.event_id join campus_club c on e.club_id=c.id order by q.id desc");

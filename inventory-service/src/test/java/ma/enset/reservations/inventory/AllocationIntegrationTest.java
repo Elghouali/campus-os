@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 })
 class AllocationIntegrationTest {
  @Autowired AllocationService allocations;
+ @Autowired CatalogueService catalogue;
  @Autowired JdbcTemplate db;
  private String room, equipment;
  private final Instant start=Instant.parse("2030-05-15T10:00:00Z"), end=start.plusSeconds(3600);
@@ -47,6 +48,33 @@ class AllocationIntegrationTest {
    assertEquals("SUCCESS",allocations.execute(cancel));
    assertEquals("CONFLICT",allocations.execute(second));
    assertEquals("SUCCESS",allocations.execute(command(second.requestKey(),Map.of(room,1,equipment,1))));
+ }
+ @Test void catalogueCannotInvalidateConfirmedOccupancy(){
+   var first=command(UUID.randomUUID().toString(),Map.of(room,1,equipment,2));
+   assertEquals("SUCCESS",allocations.execute(first));
+   var deactivate=new CatalogueController.ResourceInput(room,"Test room","ROOM",1,false);
+   var reduce=new CatalogueController.ResourceInput(equipment,"Test equipment","EQUIPMENT",1,true);
+   assertEquals(org.springframework.http.HttpStatus.CONFLICT,assertThrows(org.springframework.web.server.ResponseStatusException.class,()->catalogue.save(deactivate)).getStatusCode());
+   assertEquals(org.springframework.http.HttpStatus.CONFLICT,assertThrows(org.springframework.web.server.ResponseStatusException.class,()->catalogue.save(reduce)).getStatusCode());
+   assertEquals(org.springframework.http.HttpStatus.CONFLICT,assertThrows(org.springframework.web.server.ResponseStatusException.class,()->catalogue.add(new CatalogueController.BlockInput(room,start,end,1))).getStatusCode());
+   long id=db.queryForObject("select id from inventory_occupancy where resource_code=?",Long.class,room);
+   assertEquals(org.springframework.http.HttpStatus.NOT_FOUND,assertThrows(org.springframework.web.server.ResponseStatusException.class,()->catalogue.remove(id)).getStatusCode());
+   assertEquals(1,db.queryForObject("select count(*) from inventory_occupancy where resource_code=?",Integer.class,room));
+ }
+ @Test void externalBlocksPreventAllocationAndReleaseWhenRemoved(){
+   catalogue.add(new CatalogueController.BlockInput(room,start,end,1));
+   var attempt=command(UUID.randomUUID().toString(),Map.of(room,1));
+   assertEquals("CONFLICT",allocations.execute(attempt));
+   long id=db.queryForObject("select id from inventory_occupancy where resource_code=?",Long.class,room);
+   catalogue.remove(id);
+   assertEquals("SUCCESS",allocations.execute(command(attempt.requestKey(),Map.of(room,1))));
+ }
+ @Test void reusedOperationIdWithChangedPayloadIsRejected(){
+   var first=command(UUID.randomUUID().toString(),Map.of(room,1));
+   assertEquals("SUCCESS",allocations.execute(first));
+   var tampered=new AllocationController.Command(first.operationId(),first.requestKey(),"ALLOCATE",start,end,Map.of(equipment,1));
+   assertEquals(org.springframework.http.HttpStatus.CONFLICT,assertThrows(org.springframework.web.server.ResponseStatusException.class,()->allocations.execute(tampered)).getStatusCode());
+   assertEquals(0,db.queryForObject("select count(*) from inventory_occupancy where resource_code=?",Integer.class,equipment));
  }
  @Test void concurrentExclusiveRequestsHaveExactlyOneWinner() throws Exception {
    var a=command(UUID.randomUUID().toString(),Map.of(room,1));
