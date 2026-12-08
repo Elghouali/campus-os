@@ -22,7 +22,7 @@ class CampusInsightsController {
         m.addAttribute("month",selected.toString());m.addAttribute("previous",selected.minusMonths(1).toString());m.addAttribute("next",selected.plusMonths(1).toString());
         m.addAttribute("events",db.queryForList("""
             select e.id,e.title,e.starts_at,e.location,c.name as club_name from campus_event e join campus_club c on c.id=e.club_id
-            where e.status='PUBLISHED' and c.published=true
+            where e.status='PUBLISHED' and e.public_hidden=false and c.published=true
             and (e.requires_resources=false or exists(select 1 from campus_request q where q.event_id=e.id and q.status='CONFIRMED'))
             and e.starts_at < ? and e.ends_at >= ? order by e.starts_at
             """,selected.plusMonths(1).atDay(1).atStartOfDay(),selected.atDay(1).atStartOfDay()));

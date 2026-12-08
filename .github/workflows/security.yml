@@ -1,0 +1,48 @@
+name: Security verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Scan source for exposed secrets
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --scanners secret --skip-dirs /src/.git --exit-code 1 --severity HIGH,CRITICAL /src
+      - name: Build images for dependency and OS scanning
+        run: |
+          docker build --build-arg MODULE=inventory-service -t campus-inventory:audit .
+          docker build --build-arg MODULE=reservation-service -t campus-web:audit .
+          if [ -f data-platform/Dockerfile ]; then docker build -t campus-data:audit data-platform; fi
+      - name: Scan actual image archives (no Docker socket mounted into scanner)
+        shell: bash
+        run: |
+          mkdir -p security-results
+          cache="$(mktemp -d)"
+          archive="$(mktemp -d)"
+          trap 'rm -rf "$cache" "$archive"' EXIT
+          failed=0
+          for image in campus-inventory campus-web campus-data; do
+            if ! docker image inspect "$image:audit" >/dev/null 2>&1; then
+              if [ "$image" = campus-data ] && [ ! -f data-platform/Dockerfile ]; then continue; fi
+              exit 1
+            fi
+            docker save "$image:audit" -o "$archive/image.tar"
+            docker run --rm -v "$cache:/root/.cache/trivy" -v "$archive:/scan:ro" -v "$PWD/security-results:/out" aquasec/trivy:0.77.0 image --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL --format json --output "/out/$image.json" --exit-code 1 --timeout 10m || failed=1
+            rm -f "$archive/image.tar"
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-scan
+          path: security-results/
+          if-no-files-found: ignore
+          retention-days: 7

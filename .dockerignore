@@ -2,3 +2,8 @@
 .env
 .env.*
 **/target
+
+backups/
+acceptance-results/
+security-results/
+**/__pycache__/

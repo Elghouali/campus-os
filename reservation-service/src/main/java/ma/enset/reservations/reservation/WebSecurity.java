@@ -48,7 +48,7 @@ class WebSecurity {
 
     @Bean @Profile("demo")
     SecurityFilterChain demoWebFilter(HttpSecurity http, JdbcTemplate db) throws Exception {
-        return http.addFilterAfter(new org.springframework.web.filter.OncePerRequestFilter() {
+        return http.headers(h->h.contentSecurityPolicy(c->c.policyDirectives("default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"))).addFilterAfter(new org.springframework.web.filter.OncePerRequestFilter() {
             @Override protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request,jakarta.servlet.http.HttpServletResponse response,jakarta.servlet.FilterChain chain) throws java.io.IOException,jakarta.servlet.ServletException {
                 var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
                 if(auth!=null && auth.isAuthenticated() && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
