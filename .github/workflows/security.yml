@@ -8,9 +8,9 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Scan source for exposed secrets
@@ -29,9 +29,16 @@ jobs:
           archive="$(mktemp -d)"
           trap 'rm -rf "$cache" "$archive"' EXIT
           failed=0
-          for image in campus-inventory campus-web campus-data; do
+          docker pull postgres:16
+          docker tag postgres:16 campus-postgres:audit
+          images=(campus-inventory campus-web campus-postgres)
+          if [ -f compose.data.yaml ]; then
+            docker pull prom/prometheus:v3.5.0
+            docker tag prom/prometheus:v3.5.0 campus-prometheus:audit
+            images+=(campus-data campus-prometheus)
+          fi
+          for image in "${images[@]}"; do
             if ! docker image inspect "$image:audit" >/dev/null 2>&1; then
-              if [ "$image" = campus-data ] && [ ! -f data-platform/Dockerfile ]; then continue; fi
               exit 1
             fi
             docker save "$image:audit" -o "$archive/image.tar"
@@ -44,7 +51,7 @@ jobs:
             fi
           done
           exit "$failed"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: security-scan
