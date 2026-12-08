@@ -35,8 +35,13 @@ jobs:
               exit 1
             fi
             docker save "$image:audit" -o "$archive/image.tar"
-            docker run --rm -v "$cache:/root/.cache/trivy" -v "$archive:/scan:ro" -v "$PWD/security-results:/out" aquasec/trivy:0.77.0 image --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL --format json --output "/out/$image.json" --exit-code 1 --timeout 10m || failed=1
+            docker run --rm --user "$(id -u):$(id -g)" -v "$cache:/cache" -v "$archive:/scan:ro" -v "$PWD/security-results:/out" aquasec/trivy:0.77.0 image --cache-dir /cache --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL --format json --output "/out/$image.json" --exit-code 1 --timeout 10m || failed=1
             rm -f "$archive/image.tar"
+            if [ -f "security-results/$image.json" ]; then
+              python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); v=[(r.get("Target"),x.get("VulnerabilityID"),x.get("PkgName"),x.get("InstalledVersion"),x.get("FixedVersion"),x.get("Severity")) for r in d.get("Results",[]) for x in (r.get("Vulnerabilities") or [])]; print("HIGH/CRITICAL findings:",len(v)); [print(*x,sep=" | ") for x in v]' "security-results/$image.json"
+            else
+              echo "Scanner did not produce a report for $image"; failed=1
+            fi
           done
           exit "$failed"
       - uses: actions/upload-artifact@v4

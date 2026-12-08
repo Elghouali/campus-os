@@ -61,6 +61,7 @@ class WebSecurity {
                 chain.doFilter(request,response);
             }
         }, org.springframework.security.web.context.SecurityContextHolderFilter.class).authorizeHttpRequests(registry -> registry
+            .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
             .requestMatchers(HttpMethod.GET, "/", "/clubs", "/clubs/*", "/events", "/events/*", "/calendar", "/media/*", "/login", "/css/**").permitAll()
             .requestMatchers("/ade/**").hasRole("ADE")
             .requestMatchers("/club/**").hasRole("CLUB")
