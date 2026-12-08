@@ -29,12 +29,11 @@ jobs:
           archive="$(mktemp -d)"
           trap 'rm -rf "$cache" "$archive"' EXIT
           failed=0
-          docker pull postgres:16-alpine
-          docker tag postgres:16-alpine campus-postgres:audit
+          docker build -t campus-postgres:audit infra/postgres
           images=(campus-inventory campus-web campus-postgres)
           if [ -f compose.data.yaml ]; then
-            docker pull prom/prometheus:v3.16.0
-            docker tag prom/prometheus:v3.16.0 campus-prometheus:audit
+            docker pull prom/prometheus:v3.13.6
+            docker tag prom/prometheus:v3.13.6 campus-prometheus:audit
             images+=(campus-data campus-prometheus)
           fi
           for image in "${images[@]}"; do
