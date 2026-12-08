@@ -1,6 +1,6 @@
 services:
   inventory-db:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: inventory
       POSTGRES_USER: inventory
@@ -15,7 +15,7 @@ services:
     networks: [data]
 
   campus-db:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: campus
       POSTGRES_USER: campus

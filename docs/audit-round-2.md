@@ -15,3 +15,8 @@ Scope: reviewed Compose networks and runtime configuration, CI permissions and a
 | A2-09 | Medium | README and screenshots on main diverged from the feature branch. | Incorporate exact main documentation into both feature branches without merging application code into main. |
 
 No ignored vulnerability flags or scanner severity reductions. Previous successful scans remain historical evidence only. Newly scanned third-party images may surface unpatched findings; investigate before merge. Both PRs stay draft until user approval and review of the new CI results. Residence and Finance remain deferred.
+
+## Follow-up findings and remediation (8 December)
+- Scan reports: 0 findings in application images, 100 in Debian PostgreSQL runtime and 110 in old Prometheus runtime (package/binary findings, not unique CVEs). Replace PostgreSQL 16 Debian with 16 Alpine while retaining the major version; migrate any existing persistent data via a tested logical dump/restore into fresh volumes (do not reuse glibc-initialized clusters across libc variants). CI uses new volumes. Update Prometheus to upstream stable v3.16.0, published November 5. New scans must pass without ignored findings.
+- Maven Central HTTP 429: use shared locked BuildKit Maven cache and bounded retries for HTTP 429 only. Fail other build errors immediately.
+- Prometheus Compose environment-backed secrets are incompatible with read-only rootfs in the current Compose version. Keep the existing secret mechanism and drop read_only for Prometheus only; cap_drop and no-new-privileges remain enabled. Revisit file-backed secrets and read-only rootfs before production.
