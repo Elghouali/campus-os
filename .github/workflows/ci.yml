@@ -37,7 +37,7 @@ jobs:
   compose-smoke:
     # Keep the runner compatible with the pinned Playwright version.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       WEB_PORT: "8082"
     steps:
@@ -79,6 +79,12 @@ jobs:
         run: python3 scripts/smoke_campus.py
       - name: Exercise access isolation, correction and automatic recovery
         run: python3 scripts/smoke_security_recovery.py
+      - name: Verify event cancellation and allocation compensation
+        run: python3 scripts/smoke_event_lifecycle.py
+      - name: Verify backup and restoration of both databases
+        run: python3 scripts/verify_backup_restore.py
+      - name: Wait for Campus after restore
+        run: python3 scripts/smoke_compose.py online
       - name: Install browser acceptance tools
         run: |
           python3 -m pip install -r scripts/requirements-acceptance.txt

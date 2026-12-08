@@ -6,3 +6,6 @@ A published event can be hidden or restored without changing its reservation. Pu
 Local pilot only. Production blockers remain: named accounts, TLS, secret management, rate limiting, dependency/image vulnerability scans and restored backup validation. Unbounded list queries and DTO refactoring remain follow-up work, not claimed complete.
 
 CI must pass and screenshots must be reviewed before merge.
+
+## Automated evidence added
+CI exercises cancellation while Inventory is offline, real occupancy counts, hidden detail/calendar, restoration and terminal rejection. It dumps both databases while writes are stopped, restores into distinct CI databases, and compares table counts and content fingerprints. Separate security workflow scans source for exposed secrets and built application images for HIGH/CRITICAL CVEs. A finding or scanner failure blocks that workflow. No production claims follow from a green CI alone.
