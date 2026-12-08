@@ -1,0 +1,58 @@
+# Optional data plane. Campus does not depend on any monitoring container.
+services:
+  reservation-service:
+    environment:
+      CAMPUS_METRICS_ENABLED: "true"
+      CAMPUS_METRICS_PASSWORD: ${METRICS_PASSWORD:?Set METRICS_PASSWORD}
+      MANAGEMENT_SERVER_PORT: "9091"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_EXCLUDE: ""
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+    networks: [services, campus-data-net, telemetry]
+  inventory-service:
+    environment:
+      CAMPUS_METRICS_ENABLED: "true"
+      CAMPUS_METRICS_PASSWORD: ${METRICS_PASSWORD:?Set METRICS_PASSWORD}
+      MANAGEMENT_SERVER_PORT: "9091"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_EXCLUDE: ""
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+    networks: [services, data, telemetry]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+      - --query.max-concurrency=4
+      - --query.timeout=10s
+    volumes:
+      - ./data-platform/collectors/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics-data:/prometheus
+    secrets: [metrics_password]
+    networks: [telemetry, data-query]
+    mem_limit: 512m
+    restart: unless-stopped
+  data-api:
+    build: ./data-platform
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      DATA_ADMIN_PASSWORD: ${DATA_ADMIN_PASSWORD:?Set DATA_ADMIN_PASSWORD}
+    ports:
+      - "127.0.0.1:${DATA_PORT:-8090}:8090"
+    networks: [data-query]
+    mem_limit: 128m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+secrets:
+  metrics_password:
+    environment: METRICS_PASSWORD
+networks:
+  telemetry:
+    internal: true
+  data-query:
+    internal: true
+volumes:
+  metrics-data:

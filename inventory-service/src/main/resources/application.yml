@@ -13,3 +13,16 @@ spring:
       ddl-auto: validate
 inventory:
   api-password: ${INVENTORY_API_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        exclude: '*'
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true

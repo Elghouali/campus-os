@@ -108,3 +108,7 @@ mvn verify
 ```
 
 Inventory utilise H2 par défaut pour les tests locaux. La CI exécute aussi les tests sur PostgreSQL avec une base dédiée : ne jamais pointer les variables `TEST_INVENTORY_*` vers une base contenant des données à conserver.
+
+## Plateforme Data (optionnelle, V1.6)
+
+Voir [Data Platform](data-platform/README.md) pour le profil de collecte et le dashboard privé. L'application Campus reste utilisable sans cette couche.
