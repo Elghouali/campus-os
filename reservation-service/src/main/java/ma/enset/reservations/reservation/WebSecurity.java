@@ -66,7 +66,7 @@ class WebSecurity {
             .requestMatchers("/club/**").hasRole("CLUB")
             .requestMatchers(HttpMethod.GET, "/workspace", "/disponibilites").hasAnyRole("CLUB","ADE")
             .anyRequest().denyAll())
-            .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/disponibilites"))
+            .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/workspace"))
             .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
             .build();
     }

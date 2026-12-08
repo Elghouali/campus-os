@@ -12,7 +12,8 @@ import org.springframework.web.bind.annotation.*;
 class CampusController {
     private final CampusService campus;
     private final MediaService media;
-    CampusController(CampusService campus,MediaService media) { this.campus=campus; this.media=media; }
+    private final NoticeService notices;
+    CampusController(CampusService campus,MediaService media,NoticeService notices) { this.campus=campus; this.media=media; this.notices=notices; }
 
     @GetMapping({"/","/clubs","/events"})
     String home(@RequestParam(defaultValue="") String q,Model model) {
@@ -42,6 +43,7 @@ class CampusController {
     @GetMapping("/club/home")
     String clubHome(Principal p,Model model) {
         model.addAttribute("club",campus.ownClub(p.getName()));
+        model.addAttribute("unread",notices.unread(p.getName()));
         model.addAttribute("events",campus.ownEvents(p.getName())); return "club-workspace";
     }
     @PostMapping("/club/profile")

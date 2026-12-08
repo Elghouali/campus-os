@@ -97,6 +97,12 @@ class RequestService {
         });
         if(List.of("APPROVE","CANCEL").contains(action))execute(user,id);
     }
+    void recoverPending(){
+        for(Long id:db.queryForList("select id from campus_request where status in ('CONFIRMING','CANCELLING') order by id limit 20",Long.class)){
+            try{execute("system-recovery",id);}
+            catch(RuntimeException ex){org.slf4j.LoggerFactory.getLogger(RequestService.class).warn("Pending request {} could not be resumed",id);}
+        }
+    }
     private void execute(String user,long id){
         var q=one(db.queryForList("select q.*,e.starts_at,e.ends_at from campus_request q join campus_event e on e.id=q.event_id where q.id=?",id));
         String state=(String)q.get("status"); String op=(String)q.get("operation_id");
@@ -107,7 +113,8 @@ class RequestService {
         try{
             result=inventory.allocate(new InventoryClient.AllocationCommand(op,"campus-"+id,state.equals("CONFIRMING")?"ALLOCATE":"CANCEL",offset(time(q,"starts_at")).toInstant(),offset(time(q,"ends_at")).toInstant(),itemMap));
         }catch(RestClientException ex){return;} // durable pending operation; ADE may safely replay
-        String next=state.equals("CONFIRMING")?(result.equals("SUCCESS")?"CONFIRMED":"CONFLICT"):(result.equals("SUCCESS")?"CANCELLED":"CANCELLING");
+        if(state.equals("CANCELLING") && result.equals("CONFLICT")) return;
+        String next=state.equals("CONFIRMING")?(result.equals("SUCCESS")?"CONFIRMED":"CONFLICT"):"CANCELLED";
         tx.executeWithoutResult(t->{
             if(db.update("update campus_request set status=? where id=? and status=? and operation_id=?",next,id,state,op)==1)history(id,user,next,"");
         });

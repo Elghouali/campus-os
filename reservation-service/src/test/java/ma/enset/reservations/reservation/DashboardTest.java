@@ -41,9 +41,9 @@ class DashboardTest {
     @Test
     void bothDemoAccountsCanLogIn() throws Exception {
         mvc.perform(formLogin().user("club-demo").password("club-test-only-12"))
-                .andExpect(redirectedUrl("/disponibilites"));
+                .andExpect(redirectedUrl("/workspace"));
         mvc.perform(formLogin().user("ade-demo").password("ade-test-only-12"))
-                .andExpect(redirectedUrl("/disponibilites"));
+                .andExpect(redirectedUrl("/workspace"));
     }
 
     @Test

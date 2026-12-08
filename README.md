@@ -17,7 +17,9 @@ Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l
 
 **Publications et accès** : recherche simple, galerie JPEG/PNG modérée par l’ADE, passation de représentant avec désactivation de l’ancien compte et conservation de l’historique. Les photos sont réencodées pour supprimer les métadonnées ; elles ne sont accessibles publiquement qu’après approbation et publication valide de l’événement.
 
-**Pas encore implémenté** : notifications actives, export de rapports, reprise automatique, renouvellement autonome des mots de passe, profil production sécurisé et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
+**Suivi** : notifications internes non lues, historique, export CSV des statistiques et reprise automatique des opérations en attente. Les notes de transmission et d’accord restent privées à l’ADE ; seuls les motifs de correction/refus sont visibles du club.
+
+**Pas encore implémenté** : notifications externes (email/push), renouvellement autonome des mots de passe, profil production sécurisé et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
 
 ## Démarrage local avec Docker Compose
 
