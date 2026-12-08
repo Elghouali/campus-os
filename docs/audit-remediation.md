@@ -9,3 +9,6 @@ CI must pass and screenshots must be reviewed before merge.
 
 ## Automated evidence added
 CI exercises cancellation while Inventory is offline, real occupancy counts, hidden detail/calendar, restoration and terminal rejection. It dumps both databases while writes are stopped, restores into distinct CI databases, and compares table counts and content fingerprints. Separate security workflow scans source for exposed secrets and built application images for HIGH/CRITICAL CVEs. A finding or scanner failure blocks that workflow. No production claims follow from a green CI alone.
+
+## Data API
+Fixed ambiguous vectors, malformed responses, upstream redirects/proxy leakage, duplicate authorization headers, and clarified scrape availability. Added role boundary verification against actual management ports and full business workflow after stopping monitoring.

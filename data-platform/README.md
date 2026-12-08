@@ -24,3 +24,5 @@ The Campus base Compose is independent and does not require monitoring credentia
 CI adds unit/HTTP checks, real Prometheus scraping and a failure-isolation smoke test. The pilot is not a production-ready BDaaS yet.
 
 The Data API alone joins a separate edge bridge to support its loopback-only host port. Prometheus stays on internal networks; neither its port nor management ports are published. The API edge network is not a production egress firewall; apply outbound restrictions for production.
+
+Audit hardening: upstream HTTP rejects redirects and ignores ambient proxy configuration. Ambiguous metric series fail closed rather than silently selecting a sample. Scrape availability is not business health. CI verifies credential isolation at both management endpoints and runs a full reservation workflow after monitoring is stopped. Production still requires named accounts, TLS, rate limits, egress restrictions and dependency review.

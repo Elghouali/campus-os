@@ -5,6 +5,8 @@ on:
       - 'data-platform/**'
       - 'compose.data.yaml'
       - 'scripts/smoke_data_platform.py'
+      - 'scripts/check_metrics_security.py'
+      - 'scripts/smoke_campus.py'
       - '**/MetricsSecurity.java'
       - '**/ContainerMetrics.java'
       - '**/pom.xml'
@@ -35,8 +37,12 @@ jobs:
         run: docker compose -f compose.yaml -f compose.data.yaml config --quiet
       - name: Start full pilot
         run: docker compose -f compose.yaml -f compose.data.yaml up -d --build --wait --wait-timeout 180
+      - name: Check monitoring account authorization
+        run: python3 scripts/check_metrics_security.py
       - name: Check telemetry and independence
         run: python3 scripts/smoke_data_platform.py
+      - name: Verify real reservations with monitoring stopped
+        run: python3 scripts/smoke_campus.py
       - name: Logs if failed
         if: failure()
         run: docker compose -f compose.yaml -f compose.data.yaml logs --tail=80

@@ -10,7 +10,14 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlencode, urlsplit
-from urllib.request import urlopen
+from urllib.request import build_opener, ProxyHandler, HTTPRedirectHandler
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def upstream_open(url, timeout):
+    return build_opener(ProxyHandler({}), NoRedirect()).open(url, timeout=timeout)
 
 SERVICES = ("campus", "inventory")
 QUERIES = {
@@ -25,7 +32,7 @@ QUERIES = {
     "p95": 'histogram_quantile(0.95,sum by(service,le)(rate(http_server_requests_seconds_bucket{job="campus"}[2m])))',
     "errors": 'sum by(service)(rate(http_server_requests_seconds_count{job="campus",status=~"5.."}[2m]))',
 }
-LABELS = {"up":"Health", "cpu":"JVM process CPU", "container_cpu":"Container CPU cores", "container_memory":"Container RAM", "heap":"JVM heap", "threads":"Live threads", "db_connections":"Active DB connections", "rps":"HTTP requests/s", "p95":"HTTP P95", "errors":"HTTP 5xx/s"}
+LABELS = {"up":"Scrape availability", "cpu":"JVM process CPU", "container_cpu":"Container CPU cores", "container_memory":"Container RAM", "heap":"JVM heap", "threads":"Live threads", "db_connections":"Active DB connections", "rps":"HTTP requests/s", "p95":"HTTP P95", "errors":"HTTP 5xx/s"}
 def finite(v):
     try:
         n=float(v)
@@ -36,13 +43,21 @@ def finite(v):
 def parse_vector(payload):
     if payload.get("status")!="success" or payload.get("data",{}).get("resultType")!="vector":
         raise ValueError("Invalid response")
-    return {r["metric"]["service"]:finite(r["value"][1]) for r in payload["data"]["result"] if r["metric"].get("service") in SERVICES}
+    values={}
+    for row in payload["data"]["result"]:
+        service=row["metric"].get("service")
+        if service not in SERVICES:
+            continue
+        if service in values:
+            raise ValueError("Ambiguous metric series")
+        values[service]=finite(row["value"][1])
+    return values
 
 def query(name, origin):
     if name not in QUERIES:
         raise ValueError("Unknown metric")
     url=origin+"/api/v1/query?"+urlencode({"query":QUERIES[name]})
-    with urlopen(url, timeout=4) as response:
+    with upstream_open(url, timeout=4) as response:
         data=response.read(1_000_001)
     if len(data)>1_000_000:
         raise ValueError("Oversized response")
@@ -60,7 +75,7 @@ class Snapshot:
                 return self.data
             def read(name):
                 try:return name,query(name,self.origin),None
-                except (OSError,ValueError,KeyError,TypeError):return name,{},"unavailable"
+                except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError):return name,{},"unavailable"
             with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
                 results=list(pool.map(read,QUERIES))
             metrics={s:{name:values.get(s) for name,values,error in results} for s in SERVICES}
@@ -131,8 +146,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        supplied=self.headers.get("Authorization","").encode("utf-8")
-        if not hmac.compare_digest(supplied,self.server.secret):
+        supplied=self.headers.get_all("Authorization",[])
+        if len(supplied)!=1 or not hmac.compare_digest(supplied[0].encode("utf-8"),self.server.secret):
             return self.send(401,b"Authentication required",challenge=True)
         if self.path not in ("/","/api/overview"):
             return self.send(404,b"Not found")
@@ -148,7 +163,8 @@ def main():
     if len(password)<24 or len(password)>128:
         raise ValueError("DATA_ADMIN_PASSWORD must contain 24-128 characters")
     origin=os.environ.get("PROMETHEUS_URL","http://prometheus:9090")
-    if urlsplit(origin).scheme not in ("http","https") or urlsplit(origin).username:
+    parts=urlsplit(origin)
+    if parts.scheme not in ("http","https") or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or parts.path not in ("","/"):
         raise ValueError("Invalid configured Prometheus origin")
     Server(("0.0.0.0",8090),Handler,password,Snapshot(origin.rstrip("/"))).serve_forever()
 

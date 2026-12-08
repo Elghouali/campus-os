@@ -14,6 +14,15 @@ class MetricsTest(unittest.TestCase):
     def test_allowlisted_services_only(self):
         payload={"status":"success","data":{"resultType":"vector","result":[{"metric":{"service":"campus"},"value":[1,"1"]},{"metric":{"service":"unknown"},"value":[1,"9"]}]}}
         self.assertEqual({"campus":1},data_api.parse_vector(payload))
+    def test_duplicate_series_rejected(self):
+        row={"metric":{"service":"campus"},"value":[1,"1"]}
+        payload={"status":"success","data":{"resultType":"vector","result":[row,row]}}
+        with self.assertRaises(ValueError):data_api.parse_vector(payload)
+    def test_malformed_upstream_masks_unknown_values(self):
+        with patch("data_api.query",side_effect=IndexError("malformed series")):
+            result=data_api.Snapshot("http://test").get()
+            self.assertEqual(len(data_api.QUERIES),len(result["unavailable_queries"]))
+            self.assertIsNone(result["services"]["campus"]["up"])
     def test_down_target_masks_samples_and_cache(self):
         with patch("data_api.query",side_effect=lambda name,origin:{"campus":0 if name=="up" else 10,"inventory":1}) as q:
             cache=data_api.Snapshot("http://test")
