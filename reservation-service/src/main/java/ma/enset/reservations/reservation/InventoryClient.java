@@ -60,6 +60,16 @@ class InventoryClient {
             throw new org.springframework.web.client.RestClientException("Invalid allocation response");
         return result.result();
     }
+    record ResourceInput(String code,String name,String kind,int stock,boolean active){}
+    record BlockInput(String resourceCode,java.time.Instant start,java.time.Instant end,int units){}
+    java.util.List<java.util.Map<String,Object>> catalogue(String path){
+        var rows=client.get().uri(path).retrieve().body(new ParameterizedTypeReference<java.util.List<java.util.Map<String,Object>>>() {});
+        if(rows==null)throw new org.springframework.web.client.RestClientException("Invalid catalogue response");
+        return rows;
+    }
+    void saveResource(ResourceInput x){client.post().uri("/internal/v1/catalogue").body(x).retrieve().toBodilessEntity();}
+    void addBlock(BlockInput x){client.post().uri("/internal/v1/blocks").body(x).retrieve().toBodilessEntity();}
+    void removeBlock(long id){client.delete().uri("/internal/v1/blocks/{id}",id).retrieve().toBodilessEntity();}
     List<Row> availability(OffsetDateTime start, OffsetDateTime end) {
         var rows = client.get()
                 .uri(b -> b.path("/internal/v1/availability").queryParam("start", "{start}")

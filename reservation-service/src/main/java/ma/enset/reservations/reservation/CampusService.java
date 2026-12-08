@@ -78,7 +78,7 @@ class CampusService {
     }
     @Transactional
     public void createEvent(String username,String title,String description,LocalDateTime start,LocalDateTime end,String location,boolean requiresResources) {
-        if(start==null || end==null || !start.isBefore(end) ||
+        if(start==null || end==null || !start.isBefore(end) || (requiresResources && java.time.Duration.between(start,end).compareTo(java.time.Duration.ofHours(24))>0) ||
             DashboardController.CASABLANCA.getRules().getValidOffsets(start).size()!=1 ||
             DashboardController.CASABLANCA.getRules().getValidOffsets(end).size()!=1)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Créneau invalide");

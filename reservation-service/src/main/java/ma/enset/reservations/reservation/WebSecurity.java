@@ -49,7 +49,7 @@ class WebSecurity {
     @Bean @Profile("demo")
     SecurityFilterChain demoWebFilter(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(registry -> registry
-            .requestMatchers(HttpMethod.GET, "/", "/clubs", "/clubs/*", "/events", "/events/*", "/login", "/css/**").permitAll()
+            .requestMatchers(HttpMethod.GET, "/", "/clubs", "/clubs/*", "/events", "/events/*", "/calendar", "/login", "/css/**").permitAll()
             .requestMatchers("/ade/**").hasRole("ADE")
             .requestMatchers("/club/**").hasRole("CLUB")
             .requestMatchers(HttpMethod.GET, "/workspace", "/disponibilites").hasAnyRole("CLUB","ADE")

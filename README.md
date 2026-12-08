@@ -13,7 +13,9 @@ Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l
 
 **Demandes de ressources (nouvel incrément)** : créer un événement, demander les ressources, transmettre via ADE, consigner la décision, confirmer le lot de manière transactionnelle, reprendre une opération en attente ou annuler. Une publication nécessitant des ressources internes n'est visible qu'après confirmation. La reprise après panne est manuelle via l'ADE.
 
-**Pas encore implémenté** : gestion complète des comptes, modifications du catalogue via UI, notifications, reporting, galerie, durcissement production et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
+**Organisation** : calendrier public par mois, catalogue et blocages externes gérés par l'ADE, journal des demandes et publications côté club, rapport par état côté ADE. Voir [exploitation](docs/operations.md).
+
+**Pas encore implémenté** : passation et révocation complète des comptes, notifications actives, galerie, recherche avancée, export de rapports, reprise automatique, profil production sécurisé et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
 
 ## Démarrage local avec Docker Compose
 
