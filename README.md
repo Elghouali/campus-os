@@ -11,7 +11,9 @@ Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l
 
 **Nouvel incrément (à vérifier en CI)** : portail public, profils des clubs, événements à venir et passés, comptes Club persistés, création de clubs par l’ADE et modération des publications. Ouvrir `/` pour le portail, `/workspace` pour l’espace privé. Les événements publiés ici ne constituent pas une réservation de ressources.
 
-**Pas encore implémenté** : création et validation des demandes de ressources, allocation transactionnelle, gestion complète des comptes, modifications du catalogue via UI et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
+**Demandes de ressources (nouvel incrément)** : créer un événement, demander les ressources, transmettre via ADE, consigner la décision, confirmer le lot de manière transactionnelle, reprendre une opération en attente ou annuler. Une publication nécessitant des ressources internes n'est visible qu'après confirmation. La reprise après panne est manuelle via l'ADE.
+
+**Pas encore implémenté** : gestion complète des comptes, modifications du catalogue via UI, notifications, reporting, galerie, durcissement production et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
 
 ## Démarrage local avec Docker Compose
 

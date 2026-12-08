@@ -2,6 +2,6 @@
 
 Le portail public expose seulement les profils publiés et événements approuvés. Les espaces authentifiés sont distincts : Club (ses propres données) et ADE (création de clubs et modération). Les comptes et les données Campus ont leur propre PostgreSQL, isolé d'Inventory. Aucun compte étudiant public.
 
-La publication d'un événement et l'allocation d'une ressource sont deux opérations distinctes. Dans cet incrément, seuls les événements ne nécessitant pas de réservation interne doivent être publiés : aucun contrôle de réservation n'est encore implémenté. Ne pas déployer le profil demo en production.
+La publication d'un événement et l'allocation d'une ressource sont deux opérations distinctes. Un événement nécessitant des ressources internes ne peut être publié qu'avec une demande confirmée. La demande suit un workflow ADE ; l'inventaire sérialise les écritures via un verrou SQL global au pilote, vérifie le lot entier et mémorise les résultats par identifiant d'opération. Une coupure laisse l'opération en attente ; l'ADE peut rejouer le même identifiant. Ne pas déployer le profil demo en production.
 
-Prochaines étapes : création et suivi des demandes, workflow ADE, verrouillage des ressources et opérations idempotentes, calendrier, notifications, sauvegardes et durcissement. Les images, galeries, recrutement avancé et reporting ne sont pas inclus ici.
+Prochaines étapes : tests de bout en bout et de concurrence, reprise automatique, calendrier, gestion du catalogue, notifications, sauvegardes et durcissement. Les images, galeries, recrutement avancé et reporting ne sont pas inclus ici.

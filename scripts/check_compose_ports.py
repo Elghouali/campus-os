@@ -27,7 +27,7 @@ def check_config(port):
     require(published["host_ip"] == "127.0.0.1" and str(published["published"]) == str(port)
             and published["target"] == 8080 and published["protocol"] == "tcp",
             f"Unexpected Compose web binding for host port {port}")
-    for service in ("inventory-service", "inventory-db"):
+    for service in ("inventory-service", "inventory-db", "campus-db"):
         require(not services[service].get("ports"), f"{service} must not publish ports")
     print(f"OK: Compose config publishes 127.0.0.1:{port} -> web:8080 only", flush=True)
 
@@ -38,6 +38,7 @@ def check_running():
                                               "HostPort": os.environ.get("WEB_PORT", "8080")}]}),
         ("inventory-service", {}),
         ("inventory-db", {}),
+        ("campus-db", {}),
     ):
         container = compose("ps", "-q", service)
         require(bool(container), f"{service} is not running")

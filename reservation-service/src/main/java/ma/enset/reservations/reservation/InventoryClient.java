@@ -52,6 +52,14 @@ class InventoryClient {
                 .defaultHeaders(h -> h.setBasicAuth("inventory-client", password)).build();
     }
 
+    record AllocationCommand(String operationId,String requestKey,String action,java.time.Instant start,java.time.Instant end,java.util.Map<String,Integer> items) {}
+    record AllocationResult(String result) {}
+    String allocate(AllocationCommand command){
+        var result=client.post().uri("/internal/v1/allocations").body(command).retrieve().body(AllocationResult.class);
+        if(result==null || !List.of("SUCCESS","CONFLICT").contains(result.result()))
+            throw new org.springframework.web.client.RestClientException("Invalid allocation response");
+        return result.result();
+    }
     List<Row> availability(OffsetDateTime start, OffsetDateTime end) {
         var rows = client.get()
                 .uri(b -> b.path("/internal/v1/availability").queryParam("start", "{start}")

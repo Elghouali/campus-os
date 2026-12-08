@@ -47,8 +47,8 @@ class CampusController {
     @PostMapping("/club/events")
     String create(Principal p,@RequestParam String title,@RequestParam String description,
         @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
-        @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime end,@RequestParam String location) {
-        campus.createEvent(p.getName(),title,description,start,end,location); return "redirect:/club/home";
+        @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime end,@RequestParam String location,@RequestParam(defaultValue="true") boolean requiresResources) {
+        campus.createEvent(p.getName(),title,description,start,end,location,requiresResources); return "redirect:/club/home";
     }
     @PostMapping("/club/events/{id}/submit")
     String submit(Principal p,@PathVariable long id) {

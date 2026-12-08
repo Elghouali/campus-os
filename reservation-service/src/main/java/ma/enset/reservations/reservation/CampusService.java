@@ -40,7 +40,7 @@ class CampusService {
     private static final String PUBLIC_EVENTS = """
         select e.id,e.club_id,e.title,e.description,e.starts_at,e.ends_at,e.location,c.name as club_name
         from campus_event e join campus_club c on c.id=e.club_id
-        where e.status='PUBLISHED' and c.published=true
+        where e.status='PUBLISHED' and c.published=true and (e.requires_resources=false or exists (select 1 from campus_request q where q.event_id=e.id and q.status='CONFIRMED'))
         """;
     List<Map<String,Object>> publicEvents(boolean past) {
         var now=LocalDateTime.now(DashboardController.CASABLANCA);
@@ -77,14 +77,14 @@ class CampusService {
         if(n!=1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
     @Transactional
-    public void createEvent(String username,String title,String description,LocalDateTime start,LocalDateTime end,String location) {
+    public void createEvent(String username,String title,String description,LocalDateTime start,LocalDateTime end,String location,boolean requiresResources) {
         if(start==null || end==null || !start.isBefore(end) ||
             DashboardController.CASABLANCA.getRules().getValidOffsets(start).size()!=1 ||
             DashboardController.CASABLANCA.getRules().getValidOffsets(end).size()!=1)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Créneau invalide");
         long club=((Number)ownClub(username).get("id")).longValue();
-        db.update("insert into campus_event(club_id,title,description,starts_at,ends_at,location,status) values (?,?,?,?,?,?,?)",
-            club,required(title,140),required(description,4000),start,end,required(location,160),"DRAFT");
+        db.update("insert into campus_event(club_id,title,description,starts_at,ends_at,location,status,requires_resources) values (?,?,?,?,?,?,?,?)",
+            club,required(title,140),required(description,4000),start,end,required(location,160),"DRAFT",requiresResources);
     }
     @Transactional
     public void submit(String username,long id) {
@@ -96,6 +96,8 @@ class CampusService {
     public void moderate(String username,long id,String decision) {
         if(!List.of("PUBLISHED","REJECTED","CANCELLED").contains(decision))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if(decision.equals("PUBLISHED") && db.queryForObject("select count(*) from campus_event e where e.id=? and (e.requires_resources=false or exists (select 1 from campus_request q where q.event_id=e.id and q.status='CONFIRMED'))",Long.class,id)!=1)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Confirmez d'abord la réservation");
         String from=decision.equals("CANCELLED")?"PUBLISHED":"SUBMITTED";
         if(db.update("update campus_event set status=? where id=? and status=?",decision,id,from)!=1)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Transition non autorisée");

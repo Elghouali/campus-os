@@ -21,14 +21,16 @@ class InventorySecurity {
         }
         var encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
         return new InMemoryUserDetailsManager(
-                User.withUsername("inventory-client").password(encoder.encode(password)).roles("INVENTORY_READ").build());
+                User.withUsername("inventory-client").password(encoder.encode(password)).roles("INVENTORY_READ","INVENTORY_WRITE").build());
     }
 
     @Bean
     SecurityFilterChain inventoryFilter(HttpSecurity http) throws Exception {
-        return http.sessionManagement(config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        return http.csrf(csrf -> csrf.ignoringRequestMatchers("/internal/v1/allocations"))
+                .sessionManagement(config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(registry -> registry
                         .requestMatchers(HttpMethod.GET, "/internal/v1/availability").hasRole("INVENTORY_READ")
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/allocations").hasRole("INVENTORY_WRITE")
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())
                 .build();
