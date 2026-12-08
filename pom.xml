@@ -17,5 +17,9 @@
   </modules>
   <properties>
     <java.version>21</java.version>
+    <!-- Same-major security updates identified by Trivy; revalidate the managed stack. -->
+    <jackson-bom.version>2.21.7</jackson-bom.version>
+    <tomcat.version>10.1.59</tomcat.version>
+    <postgresql.version>42.7.12</postgresql.version>
   </properties>
 </project>

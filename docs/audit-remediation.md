@@ -12,3 +12,6 @@ CI exercises cancellation while Inventory is offline, real occupancy counts, hid
 
 ## Data API
 Fixed ambiguous vectors, malformed responses, upstream redirects/proxy leakage, duplicate authorization headers, and clarified scrape availability. Added role boundary verification against actual management ports and full business workflow after stopping monitoring.
+
+## Follow-up security scan
+Trivy reported HIGH/CRITICAL findings in Jackson, Tomcat, PostgreSQL JDBC and Spring MVC. Same-line fixes identified in the scan are requested through the Spring Boot dependency-management properties; runtime OS updates are applied at build. The scanner reports Spring MVC fixes in 7.0.9 only; no isolated major framework upgrade is attempted. A compatible vendor fix or approved full-stack migration must be verified before release. The strict scanner remains blocking, including vulnerabilities with no available patch. The lifecycle HTTP test now obtains CSRF from an authenticated ADE page that retains a form after terminal requests disappear.
