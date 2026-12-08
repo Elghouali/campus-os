@@ -22,3 +22,5 @@ V1.7: time-range explorer, host/database exporters with minimum privileges, char
 The Campus base Compose is independent and does not require monitoring credentials. Stop optional services with `docker compose -f compose.yaml -f compose.data.yaml stop data-api prometheus`. This leaves Campus running; do not use down --volumes against existing data. A failed monitoring stack must not block reservation processing.
 
 CI adds unit/HTTP checks, real Prometheus scraping and a failure-isolation smoke test. The pilot is not a production-ready BDaaS yet.
+
+The Data API alone joins a separate edge bridge to support its loopback-only host port. Prometheus stays on internal networks; neither its port nor management ports are published. The API edge network is not a production egress firewall; apply outbound restrictions for production.

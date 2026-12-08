@@ -1,6 +1,7 @@
 """Verify real metric ingestion and failure isolation against an ephemeral Compose stack."""
 import base64,json,os,subprocess,time
-from urllib.request import Request,urlopen
+from urllib.request import Request,build_opener,ProxyHandler
+urlopen=build_opener(ProxyHandler({})).open
 from urllib.error import HTTPError
 base="http://127.0.0.1:"+os.environ.get("DATA_PORT","8090")
 campus="http://127.0.0.1:"+os.environ.get("WEB_PORT","8080")
@@ -25,13 +26,17 @@ def main():
         # Diagnostics are intentionally confined to the ephemeral CI stack.
         # Do not print scrape credentials, authorization headers or raw logs.
         try: print("Last API snapshot:",json.dumps(snapshot()),flush=True)
-        except Exception as e: print("Data API request failed:",type(e).__name__,flush=True)
+        except Exception as e: print("Data API request failed:",type(e).__name__,str(e),flush=True)
         probe = """
 import json
 from urllib.request import urlopen
 from urllib.parse import urlencode
 from data_api import QUERIES
 origin='http://prometheus:9090'
+import http.client
+c=http.client.HTTPConnection('127.0.0.1',8090,timeout=5)
+c.request('GET','/api/overview')
+print('Container-local unauthenticated HTTP status:',c.getresponse().status)
 with urlopen(origin+'/api/v1/targets',timeout=5) as r:
     targets=json.load(r)['data']['activeTargets']
 for t in targets:

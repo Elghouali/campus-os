@@ -39,7 +39,12 @@ services:
       DATA_ADMIN_PASSWORD: ${DATA_ADMIN_PASSWORD:?Set DATA_ADMIN_PASSWORD}
     ports:
       - "127.0.0.1:${DATA_PORT:-8090}:8090"
-    networks: [data-query]
+    networks: [data-query, data-edge]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client; c=http.client.HTTPConnection('127.0.0.1',8090,timeout=3); c.request('GET','/api/overview'); assert c.getresponse().status==401"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     mem_limit: 128m
     read_only: true
     tmpfs: [/tmp]
@@ -54,5 +59,7 @@ networks:
     internal: true
   data-query:
     internal: true
+  data-edge:
+    driver: bridge
 volumes:
   metrics-data:
