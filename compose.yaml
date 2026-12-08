@@ -14,6 +14,21 @@ services:
       - inventory-data:/var/lib/postgresql/data
     networks: [data]
 
+  campus-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: campus
+      POSTGRES_USER: campus
+      POSTGRES_PASSWORD: ${CAMPUS_DB_PASSWORD:?Set CAMPUS_DB_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus -d campus"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - campus-data:/var/lib/postgresql/data
+    networks: [campus-data-net]
+
   inventory-service:
     build:
       context: .
@@ -39,17 +54,28 @@ services:
       SPRING_PROFILES_ACTIVE: demo
       INVENTORY_BASE_URL: http://inventory-service:8081
       INVENTORY_API_PASSWORD: ${INVENTORY_API_PASSWORD:?Set INVENTORY_API_PASSWORD in .env}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://campus-db:5432/campus
+      SPRING_DATASOURCE_USERNAME: campus
+      SPRING_DATASOURCE_PASSWORD: ${CAMPUS_DB_PASSWORD:?Set CAMPUS_DB_PASSWORD in .env}
       CLUB_DEMO_PASSWORD: ${CLUB_DEMO_PASSWORD:?Set CLUB_DEMO_PASSWORD in .env}
       ADE_DEMO_PASSWORD: ${ADE_DEMO_PASSWORD:?Set ADE_DEMO_PASSWORD in .env}
-    depends_on: [inventory-service]
+    depends_on:
+      inventory-service:
+        condition: service_started
+      campus-db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:8080"
-    networks: [services]
+    networks: [services, campus-data-net]
 
 networks:
   services:
   data:
     internal: true
 
+  campus-data-net:
+    internal: true
+
 volumes:
+  campus-data:
   inventory-data:

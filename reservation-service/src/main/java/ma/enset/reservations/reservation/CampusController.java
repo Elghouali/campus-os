@@ -1,0 +1,71 @@
+package ma.enset.reservations.reservation;
+
+import java.security.Principal;
+import java.time.LocalDateTime;
+import org.springframework.context.annotation.Profile;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+@Controller @Profile("demo")
+class CampusController {
+    private final CampusService campus;
+    CampusController(CampusService campus) { this.campus=campus; }
+
+    @GetMapping({"/","/clubs","/events"})
+    String home(Model model) {
+        model.addAttribute("clubs",campus.publicClubs());
+        model.addAttribute("upcoming",campus.publicEvents(false));
+        model.addAttribute("past",campus.publicEvents(true));
+        return "campus";
+    }
+    @GetMapping("/clubs/{id}")
+    String club(@PathVariable long id,Model model) {
+        model.addAttribute("club",campus.publicClub(id));
+        model.addAttribute("events",campus.publicClubEvents(id));
+        return "public-club";
+    }
+    @GetMapping("/events/{id}")
+    String event(@PathVariable long id,Model model) {
+        model.addAttribute("event",campus.publicEvent(id)); return "public-event";
+    }
+    @GetMapping("/workspace")
+    String workspace(org.springframework.security.core.Authentication auth) {
+        return auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_ADE"))?"redirect:/ade/home":"redirect:/club/home";
+    }
+    @GetMapping("/club/home")
+    String clubHome(Principal p,Model model) {
+        model.addAttribute("club",campus.ownClub(p.getName()));
+        model.addAttribute("events",campus.ownEvents(p.getName())); return "club-workspace";
+    }
+    @PostMapping("/club/profile")
+    String edit(Principal p,@RequestParam String description,@RequestParam String category,
+                @RequestParam(defaultValue="false") boolean recruiting) {
+        campus.editOwnClub(p.getName(),description,category,recruiting); return "redirect:/club/home";
+    }
+    @PostMapping("/club/events")
+    String create(Principal p,@RequestParam String title,@RequestParam String description,
+        @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+        @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime end,@RequestParam String location) {
+        campus.createEvent(p.getName(),title,description,start,end,location); return "redirect:/club/home";
+    }
+    @PostMapping("/club/events/{id}/submit")
+    String submit(Principal p,@PathVariable long id) {
+        campus.submit(p.getName(),id); return "redirect:/club/home";
+    }
+    @GetMapping("/ade/home")
+    String ade(Model model) {
+        model.addAttribute("clubs",campus.allClubs());
+        model.addAttribute("events",campus.allEvents()); return "ade-workspace";
+    }
+    @PostMapping("/ade/clubs")
+    String createClub(@RequestParam String name,@RequestParam String category,@RequestParam String description,
+                      @RequestParam String username,@RequestParam String password) {
+        campus.createClub(name,category,description,username,password); return "redirect:/ade/home";
+    }
+    @PostMapping("/ade/events/{id}/decision")
+    String decision(Principal p,@PathVariable long id,@RequestParam String decision) {
+        campus.moderate(p.getName(),id,decision); return "redirect:/ade/home";
+    }
+}

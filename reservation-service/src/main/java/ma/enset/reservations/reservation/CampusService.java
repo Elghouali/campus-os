@@ -1,0 +1,107 @@
+package ma.enset.reservations.reservation;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.JdbcUserDetailsManager;
+import org.springframework.stereotype.Service;
+import org.springframework.context.annotation.Profile;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service @Profile("demo")
+class CampusService {
+    private final JdbcTemplate db;
+    private final JdbcUserDetailsManager users;
+    private final PasswordEncoder encoder;
+    CampusService(JdbcTemplate db, JdbcUserDetailsManager users, PasswordEncoder encoder) {
+        this.db=db; this.users=users; this.encoder=encoder;
+    }
+    private static String required(String value, int max) {
+        if(value==null || value.isBlank() || value.strip().length()>max)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Champ invalide");
+        return value.strip();
+    }
+    private static Map<String,Object> one(List<Map<String,Object>> rows) {
+        if(rows.size()!=1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return rows.getFirst();
+    }
+    List<Map<String,Object>> publicClubs() {
+        return db.queryForList("select id,name,category,description,recruiting from campus_club where published=true order by name");
+    }
+    Map<String,Object> publicClub(long id) {
+        return one(db.queryForList("select id,name,category,description,recruiting from campus_club where published=true and id=?",id));
+    }
+    private static final String PUBLIC_EVENTS = """
+        select e.id,e.club_id,e.title,e.description,e.starts_at,e.ends_at,e.location,c.name as club_name
+        from campus_event e join campus_club c on c.id=e.club_id
+        where e.status='PUBLISHED' and c.published=true
+        """;
+    List<Map<String,Object>> publicEvents(boolean past) {
+        var now=LocalDateTime.now(DashboardController.CASABLANCA);
+        return db.queryForList(PUBLIC_EVENTS+(past?" and e.ends_at < ? order by e.starts_at desc":" and e.ends_at >= ? order by e.starts_at"),now);
+    }
+    List<Map<String,Object>> publicClubEvents(long id) {
+        return db.queryForList(PUBLIC_EVENTS+" and e.club_id=? order by e.starts_at desc",id);
+    }
+    Map<String,Object> publicEvent(long id) { return one(db.queryForList(PUBLIC_EVENTS+" and e.id=?",id)); }
+    Map<String,Object> ownClub(String username) { return one(db.queryForList("select * from campus_club where representative=?",username)); }
+    List<Map<String,Object>> ownEvents(String username) {
+        return db.queryForList("select e.* from campus_event e join campus_club c on c.id=e.club_id where c.representative=? order by e.starts_at desc",username);
+    }
+    List<Map<String,Object>> allClubs() { return db.queryForList("select * from campus_club order by name"); }
+    List<Map<String,Object>> allEvents() {
+        return db.queryForList("select e.*,c.name as club_name from campus_event e join campus_club c on c.id=e.club_id order by e.starts_at desc");
+    }
+    @Transactional
+    public void createClub(String name,String category,String description,String username,String password) {
+        name=required(name,100); category=required(category,60); description=required(description,2000);
+        username=required(username,80);
+        if(!username.matches("[a-zA-Z0-9._-]{3,80}") || password==null || password.length()<12 || password.length()>72 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Identifiant ou mot de passe invalide");
+        if(users.userExists(username)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Compte déjà existant");
+        try {
+            users.createUser(User.withUsername(username).password(encoder.encode(password)).roles("CLUB").build());
+            db.update("insert into campus_club(name,category,description,representative,published) values (?,?,?,?,?)",name,category,description,username,true);
+        } catch(DuplicateKeyException e) { throw new ResponseStatusException(HttpStatus.CONFLICT,"Club ou compte déjà existant"); }
+    }
+    @Transactional
+    public void editOwnClub(String username,String description,String category,boolean recruiting) {
+        int n=db.update("update campus_club set description=?,category=?,recruiting=? where representative=?",
+            required(description,2000),required(category,60),recruiting,username);
+        if(n!=1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+    @Transactional
+    public void createEvent(String username,String title,String description,LocalDateTime start,LocalDateTime end,String location) {
+        if(start==null || end==null || !start.isBefore(end) ||
+            DashboardController.CASABLANCA.getRules().getValidOffsets(start).size()!=1 ||
+            DashboardController.CASABLANCA.getRules().getValidOffsets(end).size()!=1)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Créneau invalide");
+        long club=((Number)ownClub(username).get("id")).longValue();
+        db.update("insert into campus_event(club_id,title,description,starts_at,ends_at,location,status) values (?,?,?,?,?,?,?)",
+            club,required(title,140),required(description,4000),start,end,required(location,160),"DRAFT");
+    }
+    @Transactional
+    public void submit(String username,long id) {
+        int n=db.update("update campus_event set status='SUBMITTED' where id=? and status='DRAFT' and club_id in (select id from campus_club where representative=?)",id,username);
+        if(n!=1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        history(id,username,"SUBMITTED");
+    }
+    @Transactional
+    public void moderate(String username,long id,String decision) {
+        if(!List.of("PUBLISHED","REJECTED","CANCELLED").contains(decision))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String from=decision.equals("CANCELLED")?"PUBLISHED":"SUBMITTED";
+        if(db.update("update campus_event set status=? where id=? and status=?",decision,id,from)!=1)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Transition non autorisée");
+        history(id,username,decision);
+    }
+    private void history(long id,String username,String action) {
+        db.update("insert into campus_event_history(event_id,actor,action) values (?,?,?)",id,username,action);
+    }
+}

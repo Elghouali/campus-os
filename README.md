@@ -1,4 +1,4 @@
-# ENSET Réservations
+# ENSET Campus
 
 Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l’ENSET. Un dépôt, deux services Spring Boot, une interface web.
 
@@ -9,7 +9,9 @@ Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l
 
 **Disponible** : tableau de disponibilité par date et créneau, avec salles, terrain et stock de matériel, alimenté par Inventory. Connexion de démo Club ou ADE et traitement explicite des indisponibilités techniques.
 
-**Pas encore implémenté** : création et validation des demandes, comptes nominatifs persistés, modifications du catalogue via UI, réservation de ressources et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
+**Nouvel incrément (à vérifier en CI)** : portail public, profils des clubs, événements à venir et passés, comptes Club persistés, création de clubs par l’ADE et modération des publications. Ouvrir `/` pour le portail, `/workspace` pour l’espace privé. Les événements publiés ici ne constituent pas une réservation de ressources.
+
+**Pas encore implémenté** : création et validation des demandes de ressources, allocation transactionnelle, gestion complète des comptes, modifications du catalogue via UI et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
 
 ## Démarrage local avec Docker Compose
 
@@ -45,8 +47,9 @@ notepad .env
 nano .env
 ```
 
-Renseigner quatre mots de passe **aléatoires et différents**. Pour cette démo, des valeurs de 24 à 32 caractères alphanumériques évitent les problèmes de guillemets ou d’interpolation. L’API exige au moins 16 caractères et les comptes web au moins 12.
+Renseigner cinq mots de passe **aléatoires et différents**. Pour cette démo, des valeurs de 24 à 32 caractères alphanumériques évitent les problèmes de guillemets ou d’interpolation. L’API exige au moins 16 caractères et les comptes web au moins 12.
 
+- `CAMPUS_DB_PASSWORD` : mot de passe de la base Campus.
 - `INVENTORY_DB_PASSWORD` : mot de passe PostgreSQL.
 - `INVENTORY_API_PASSWORD` : secret entre Reservation et Inventory.
 - `CLUB_DEMO_PASSWORD` : connexion web `club-demo`.
@@ -84,7 +87,7 @@ docker compose logs -f reservation-service
 docker compose down
 ```
 
-Cette commande arrête la démo et conserve les données PostgreSQL. **Uniquement pour réinitialiser une démo sans données à garder**, `docker compose down --volumes` supprime son volume PostgreSQL avant le prochain démarrage. Une modification du mot de passe PostgreSQL dans `.env` ne change pas celui d’une base déjà initialisée. [Documentation Docker sur l’arrêt et les volumes](https://docs.docker.com/reference/cli/docker/compose/down/).
+Cette commande arrête la démo et conserve les données PostgreSQL. **Uniquement pour réinitialiser une démo sans données à garder**, `docker compose down --volumes` supprime son volume PostgreSQL avant le prochain démarrage. Les comptes de démonstration sont initialisés une seule fois dans la base Campus. Une modification de leurs mots de passe dans .env ne les réinitialise pas. Une modification du mot de passe PostgreSQL dans `.env` ne change pas celui d’une base déjà initialisée. [Documentation Docker sur l’arrêt et les volumes](https://docs.docker.com/reference/cli/docker/compose/down/).
 
 ### Tests pour le développement
 

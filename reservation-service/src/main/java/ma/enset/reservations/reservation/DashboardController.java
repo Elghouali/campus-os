@@ -25,7 +25,7 @@ class DashboardController {
     @GetMapping("/login")
     String login() { return "login"; }
 
-    @GetMapping({"/", "/disponibilites"})
+    @GetMapping("/disponibilites")
     String dashboard(@RequestParam(name = "date", required = false) String date,
                      @RequestParam(name = "start", required = false) String start,
                      @RequestParam(name = "end", required = false) String end,

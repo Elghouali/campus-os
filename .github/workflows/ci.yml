@@ -44,7 +44,7 @@ jobs:
       - name: Prepare isolated demo credentials
         shell: bash
         run: |
-          for key in INVENTORY_DB_PASSWORD INVENTORY_API_PASSWORD CLUB_DEMO_PASSWORD ADE_DEMO_PASSWORD; do
+          for key in CAMPUS_DB_PASSWORD INVENTORY_DB_PASSWORD INVENTORY_API_PASSWORD CLUB_DEMO_PASSWORD ADE_DEMO_PASSWORD; do
             value="$(openssl rand -hex 16)"
             echo "::add-mask::$value"
             printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"

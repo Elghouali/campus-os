@@ -1,47 +1,61 @@
 package ma.enset.reservations.reservation;
 
+import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.JdbcUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Configuration
 class WebSecurity {
-    @Bean
-    @Profile("demo")
-    InMemoryUserDetailsManager demoUsers(
-            @Value("${reservation.demo.club-password}") String clubPassword,
-            @Value("${reservation.demo.ade-password}") String adePassword) {
+    @Bean PasswordEncoder passwordEncoder() { return PasswordEncoderFactories.createDelegatingPasswordEncoder(); }
+
+    @Bean @Profile("demo")
+    JdbcUserDetailsManager campusUsers(DataSource dataSource) { return new JdbcUserDetailsManager(dataSource); }
+
+    @Bean @Profile("demo")
+    ApplicationRunner seedDemo(JdbcUserDetailsManager users, PasswordEncoder encoder, JdbcTemplate db,
+        TransactionTemplate tx,
+        @Value("${reservation.demo.club-password}") String clubPassword,
+        @Value("${reservation.demo.ade-password}") String adePassword) {
         if (clubPassword.length() < 12 || adePassword.length() < 12 || clubPassword.equals(adePassword)) {
             throw new IllegalArgumentException("The two demo passwords must be different and have at least 12 characters");
         }
-        var encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        return new InMemoryUserDetailsManager(
-                User.withUsername("club-demo").password(encoder.encode(clubPassword)).roles("CLUB").build(),
-                User.withUsername("ade-demo").password(encoder.encode(adePassword)).roles("ADE").build());
+        return args -> tx.executeWithoutResult(status -> {
+            if (!users.userExists("club-demo")) users.createUser(User.withUsername("club-demo").password(encoder.encode(clubPassword)).roles("CLUB").build());
+            if (!users.userExists("ade-demo")) users.createUser(User.withUsername("ade-demo").password(encoder.encode(adePassword)).roles("ADE").build());
+            if (db.queryForObject("select count(*) from campus_club where representative = ?", Long.class, "club-demo") == 0) {
+                db.update("insert into campus_club(name,category,description,representative,published) values (?,?,?,?,?)",
+                    "Club démo", "Technologie", "Profil fictif pour tester le portail ENSET Campus.", "club-demo", true);
+            }
+        });
     }
 
-    @Bean
-    @Profile("!demo")
+    @Bean @Profile("!demo")
     SecurityFilterChain disabledOutsideDemo(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(registry -> registry.anyRequest().denyAll()).build();
     }
 
-    @Bean
-    @Profile("demo")
+    @Bean @Profile("demo")
     SecurityFilterChain demoWebFilter(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(registry -> registry
-                        .requestMatchers(HttpMethod.GET, "/login", "/css/app.css").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/", "/disponibilites").hasAnyRole("CLUB", "ADE")
-                        .anyRequest().denyAll())
-                .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/disponibilites"))
-                .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
-                .build();
+            .requestMatchers(HttpMethod.GET, "/", "/clubs", "/clubs/*", "/events", "/events/*", "/login", "/css/**").permitAll()
+            .requestMatchers("/ade/**").hasRole("ADE")
+            .requestMatchers("/club/**").hasRole("CLUB")
+            .requestMatchers(HttpMethod.GET, "/workspace", "/disponibilites").hasAnyRole("CLUB","ADE")
+            .anyRequest().denyAll())
+            .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/disponibilites"))
+            .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
+            .build();
     }
 }
