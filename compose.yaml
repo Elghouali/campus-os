@@ -43,6 +43,10 @@ services:
     depends_on:
       inventory-db:
         condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
     networks: [services, data]
 
   reservation-service:
@@ -66,6 +70,10 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
     networks: [services, campus-data-net]
 
 networks:

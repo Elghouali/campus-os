@@ -4,6 +4,8 @@ on:
     paths:
       - 'data-platform/**'
       - 'compose.data.yaml'
+      - 'compose.yaml'
+      - 'Dockerfile'
       - 'scripts/smoke_data_platform.py'
       - 'scripts/check_metrics_security.py'
       - 'scripts/smoke_campus.py'
@@ -24,7 +26,9 @@ jobs:
       WEB_PORT: "8082"
       DATA_PORT: "8090"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Unit and HTTP tests
         run: PYTHONPATH=data-platform python3 -m unittest discover -s data-platform/tests -v
       - name: Generate isolated credentials

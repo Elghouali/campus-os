@@ -31,6 +31,10 @@ services:
     secrets: [metrics_password]
     networks: [telemetry, data-query]
     mem_limit: 512m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
     restart: unless-stopped
   data-api:
     build: ./data-platform

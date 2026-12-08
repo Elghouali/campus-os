@@ -47,7 +47,16 @@ def check_running():
             text=True,
         )
         require((json.loads(raw) or {}) == expected, f"Unexpected runtime port mapping for {service}")
-    print("OK: only the web container publishes a host port at runtime", flush=True)
+    for service in ("reservation-service", "inventory-service"):
+        container = compose("ps", "-q", service)
+        details = json.loads(subprocess.check_output(["docker","inspect",container],text=True))[0]
+        host = details["HostConfig"]
+        require(host["ReadonlyRootfs"],f"{service} rootfs must be read-only")
+        require("ALL" in (host.get("CapDrop") or []),f"{service} must drop all capabilities")
+        require(any(s.startswith("no-new-privileges") for s in (host.get("SecurityOpt") or [])),f"{service} must prevent privilege escalation")
+        require(details["Config"]["User"]=="10001:10001",f"{service} must run as designated non-root user")
+        require(not host["Privileged"],f"{service} must not be privileged")
+    print("OK: only the web container publishes a host port at runtime; app container restrictions verified", flush=True)
 
 
 if __name__ == "__main__":
