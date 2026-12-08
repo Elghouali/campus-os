@@ -22,7 +22,7 @@ class MediaController {
     }
     @PostMapping("/club/events/{id}/media")
     String upload(Principal p,@PathVariable long id,@RequestParam String caption,@RequestParam MultipartFile file){
-        media.upload(p.getName(),id,caption,file);return "redirect:/club/home";
+        media.upload(p.getName(),id,caption,file);return "redirect:/club/events";
     }
     @GetMapping("/ade/media")
     String pending(Model model){model.addAttribute("media",media.pending());return "media-moderation";}

@@ -22,6 +22,9 @@ class MediaService {
     List<Map<String,Object>> gallery(long eventId){
         return db.queryForList("select m.id,m.caption"+JOIN+"where e.id=? and "+PUBLIC+" order by m.id",eventId);
     }
+    List<Map<String,Object>> ownGallery(String user){
+        return db.queryForList("select m.id,m.caption,m.status,e.title from campus_media m join campus_event e on e.id=m.event_id join campus_club c on c.id=e.club_id where c.representative=? order by m.id desc",user);
+    }
     List<Map<String,Object>> pending(){
         return db.queryForList("select m.id,m.caption,m.status,e.title,c.name as club_name"+JOIN+"where m.status in ('PENDING','APPROVED') order by m.id");
     }

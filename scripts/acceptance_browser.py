@@ -38,6 +38,7 @@ def create_and_publish(browser):
     ade = browser.new_page(viewport={"width": 1440, "height": 900})
     try:
         login(club, "club-demo", "CLUB_DEMO_PASSWORD")
+        visit(club, "/club/events")
         form = club.locator('form[action="/club/events"]')
         form.locator('[name="title"]').fill(TITLE)
         form.locator('[name="description"]').fill("Atelier fictif pour vérifier les parcours étudiant, club et ADE.")
@@ -47,15 +48,16 @@ def create_and_publish(browser):
         form.locator('[name="requiresResources"]').select_option("false")
         form.get_by_role("button", name="Créer un brouillon").click()
         card = club.locator("article").filter(has_text=TITLE)
-        expect(card).to_contain_text("DRAFT")
+        expect(card.locator('[data-status="DRAFT"]')).to_be_visible()
         layout(club, "desktop-club")
         card.get_by_role("button", name="Soumettre à l’ADE").click()
-        expect(card).to_contain_text("SUBMITTED")
+        expect(card.locator('[data-status="SUBMITTED"]')).to_be_visible()
         login(ade, "ade-demo", "ADE_DEMO_PASSWORD")
+        visit(ade, "/ade/events")
         card = ade.locator("article").filter(has_text=TITLE)
-        expect(card).to_contain_text("SUBMITTED")
+        expect(card.locator('[data-status="SUBMITTED"]')).to_be_visible()
         card.get_by_role("button", name="Publier", exact=True).click()
-        expect(card).to_contain_text("PUBLISHED")
+        expect(card.locator('[data-status="PUBLISHED"]')).to_be_visible()
         layout(ade, "desktop-ade")
     finally:
         club.close()
@@ -91,8 +93,8 @@ def public_checks(browser, width, height, label):
 
 def private_checks(browser, width, height, label):
     for username, secret, paths in [
-        ("club-demo", "CLUB_DEMO_PASSWORD", ["/club/home", "/club/requests", "/club/activity", "/disponibilites"]),
-        ("ade-demo", "ADE_DEMO_PASSWORD", ["/ade/home", "/ade/requests", "/ade/catalogue", "/ade/report", "/ade/media"]),
+        ("club-demo", "CLUB_DEMO_PASSWORD", ["/club/home", "/club/profile", "/club/events", "/club/gallery", "/club/requests", "/club/activity", "/disponibilites"]),
+        ("ade-demo", "ADE_DEMO_PASSWORD", ["/ade/home", "/ade/clubs", "/ade/events", "/ade/requests", "/ade/catalogue", "/ade/report", "/ade/media"]),
     ]:
         page = browser.new_page(viewport={"width": width, "height": height})
         errors = []

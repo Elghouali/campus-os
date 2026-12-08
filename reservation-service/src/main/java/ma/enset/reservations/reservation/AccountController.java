@@ -18,7 +18,7 @@ class AccountController {
     AccountController(AccountService accounts){this.accounts=accounts;}
     @PostMapping("/ade/clubs/{id}/handover")
     String handover(@PathVariable long id,@RequestParam String username,@RequestParam String password){
-        accounts.handover(id,username,password);return "redirect:/ade/home";
+        accounts.handover(id,username,password);return "redirect:/ade/clubs";
     }
 }
 

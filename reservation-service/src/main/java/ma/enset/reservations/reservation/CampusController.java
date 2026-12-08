@@ -41,41 +41,68 @@ class CampusController {
     String workspace(org.springframework.security.core.Authentication auth) {
         return auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_ADE"))?"redirect:/ade/home":"redirect:/club/home";
     }
-    @GetMapping("/club/home")
-    String clubHome(Principal p,Model model) {
+    @GetMapping({"/club/home","/club/profile","/club/events","/club/gallery"})
+    String clubHome(Principal p,jakarta.servlet.http.HttpServletRequest request,Model model) {
         model.addAttribute("club",campus.ownClub(p.getName()));
         model.addAttribute("unread",notices.unread(p.getName()));
-        model.addAttribute("events",campus.ownEvents(p.getName())); return "club-workspace";
+        var events=campus.ownEvents(p.getName());
+        var ownRequests=requests.own(p.getName());
+        model.addAttribute("events",events);
+        model.addAttribute("recentEvents",events.stream().limit(5).toList());
+        model.addAttribute("requests",ownRequests);
+        model.addAttribute("confirmedCount",ownRequests.stream().filter(r->"CONFIRMED".equals(r.get("status"))).count());
+        model.addAttribute("pendingCount",ownRequests.stream().filter(r->java.util.List.of("SUBMITTED","TRANSMITTED","CORRECTION","CONFLICT","CONFIRMING").contains(r.get("status"))).count());
+        model.addAttribute("editableDrafts",campus.editableDrafts(p.getName()));
+        return switch(request.getServletPath()){
+            case "/club/profile"->"club-profile";
+            case "/club/events"->"club-events";
+            case "/club/gallery"->{model.addAttribute("gallery",media.ownGallery(p.getName()));yield "club-gallery";}
+            default->"club-workspace";
+        };
     }
     @PostMapping("/club/profile")
     String edit(Principal p,@RequestParam String description,@RequestParam String category,
                 @RequestParam(defaultValue="false") boolean recruiting) {
-        campus.editOwnClub(p.getName(),description,category,recruiting); return "redirect:/club/home";
+        campus.editOwnClub(p.getName(),description,category,recruiting); return "redirect:/club/profile";
     }
     @PostMapping("/club/events")
     String create(Principal p,@RequestParam String title,@RequestParam String description,
         @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
         @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime end,@RequestParam String location,@RequestParam(defaultValue="true") boolean requiresResources) {
-        campus.createEvent(p.getName(),title,description,start,end,location,requiresResources); return "redirect:/club/home";
+        campus.createEvent(p.getName(),title,description,start,end,location,requiresResources); return "redirect:/club/events";
+    }
+    @PostMapping("/club/events/{id}/edit")
+    String editDraft(Principal p,@PathVariable long id,@RequestParam String title,@RequestParam String description,
+        @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+        @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) LocalDateTime end,@RequestParam String location,@RequestParam(defaultValue="true") boolean requiresResources){
+        campus.editDraft(p.getName(),id,title,description,start,end,location,requiresResources);return "redirect:/club/events";
     }
     @PostMapping("/club/events/{id}/submit")
     String submit(Principal p,@PathVariable long id) {
-        campus.submit(p.getName(),id); return "redirect:/club/home";
+        campus.submit(p.getName(),id); return "redirect:/club/events";
     }
-    @GetMapping("/ade/home")
-    String ade(Model model) {
+    @GetMapping({"/ade/home","/ade/clubs","/ade/events"})
+    String ade(jakarta.servlet.http.HttpServletRequest request,Model model) {
         model.addAttribute("clubs",campus.allClubs());
-        model.addAttribute("events",campus.allEvents()); return "ade-workspace";
+        model.addAttribute("events",campus.allEvents());
+        var allRequests=requests.all();
+        model.addAttribute("recentRequests",allRequests.stream().limit(5).toList());
+        model.addAttribute("pendingCount",allRequests.stream().filter(r->java.util.List.of("SUBMITTED","TRANSMITTED","CONFLICT").contains(r.get("status"))).count());
+        return switch(request.getServletPath()){case "/ade/clubs"->"ade-clubs";case "/ade/events"->"ade-events";default->"ade-workspace";};
     }
     @PostMapping("/ade/clubs")
     String createClub(@RequestParam String name,@RequestParam String category,@RequestParam String description,
                       @RequestParam String username,@RequestParam String password) {
-        campus.createClub(name,category,description,username,password); return "redirect:/ade/home";
+        campus.createClub(name,category,description,username,password); return "redirect:/ade/clubs";
+    }
+    @PostMapping("/ade/clubs/{id}/edit")
+    String editClub(@PathVariable long id,@RequestParam String name,@RequestParam String category,@RequestParam String description){
+        campus.editClub(id,name,category,description);return "redirect:/ade/clubs";
     }
     @PostMapping("/ade/events/{id}/decision")
     String decision(Principal p,@PathVariable long id,@RequestParam String decision) {
         campus.moderate(p.getName(),id,decision);
         if(java.util.List.of("CANCELLED","REJECTED").contains(decision))requests.resumeEvent(p.getName(),id);
-        return "redirect:/ade/home";
+        return "redirect:/ade/events";
     }
 }
