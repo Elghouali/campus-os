@@ -9,9 +9,9 @@ Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l
 
 **Disponible** : tableau de disponibilité par date et créneau, avec salles, terrain et stock de matériel, alimenté par Inventory. Connexion de démo Club ou ADE et traitement explicite des indisponibilités techniques.
 
-**Portail Campus** : portail public, profils des clubs, événements à venir et passés, comptes Club persistés, création de clubs par l’ADE et modération des publications. Ouvrir `/` pour le portail, `/workspace` pour l’espace privé. Les événements publiés ici ne constituent pas une réservation de ressources.
+**Portail Campus** : portail public, profils des clubs, événements à venir et passés, comptes Club persistés, création de clubs par l’ADE et modération des publications. Ouvrir `/` pour le portail, `/workspace` pour l’espace privé. La publication est distincte de l'allocation ; une réservation interne doit être confirmée avant publication.
 
-**Demandes de ressources (nouvel incrément)** : créer un événement, demander les ressources, transmettre via ADE, consigner la décision, confirmer le lot de manière transactionnelle, reprendre une opération en attente ou annuler. Une publication nécessitant des ressources internes n'est visible qu'après confirmation. La reprise après panne est manuelle via l'ADE.
+**Demandes de ressources (nouvel incrément)** : créer un événement, demander les ressources, transmettre via ADE, consigner la décision, confirmer le lot de manière transactionnelle, reprendre une opération en attente ou annuler. Une publication nécessitant des ressources internes n'est visible qu'après confirmation. La reprise après panne est automatique toutes les 60 secondes ou manuelle via l'ADE, avec le même identifiant d'opération.
 
 **Organisation** : calendrier public par mois, catalogue et blocages externes gérés par l'ADE, journal des demandes et publications côté club, rapport par état côté ADE. Voir [exploitation](docs/operations.md).
 
@@ -95,7 +95,7 @@ docker compose logs -f reservation-service
 docker compose down
 ```
 
-Cette commande arrête la démo et conserve les données PostgreSQL. **Uniquement pour réinitialiser une démo sans données à garder**, `docker compose down --volumes` supprime son volume PostgreSQL avant le prochain démarrage. Les comptes de démonstration sont initialisés une seule fois dans la base Campus. Une modification de leurs mots de passe dans .env ne les réinitialise pas. Une modification du mot de passe PostgreSQL dans `.env` ne change pas celui d’une base déjà initialisée. [Documentation Docker sur l’arrêt et les volumes](https://docs.docker.com/reference/cli/docker/compose/down/).
+Cette commande arrête la démo et conserve les données des deux bases PostgreSQL. **Uniquement pour réinitialiser une démo sans données à garder**, `docker compose down --volumes` supprime les volumes PostgreSQL avant le prochain démarrage. Les comptes de démonstration sont initialisés une seule fois dans la base Campus. Une modification de leurs mots de passe dans .env ne les réinitialise pas. Une modification du mot de passe PostgreSQL dans `.env` ne change pas celui d’une base déjà initialisée. [Documentation Docker sur l’arrêt et les volumes](https://docs.docker.com/reference/cli/docker/compose/down/).
 
 ### Tests pour le développement
 

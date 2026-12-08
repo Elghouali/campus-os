@@ -63,7 +63,14 @@ def main():
     post(ade, f"/ade/requests/{request}", {"action":"CANCEL","note":"Annulation test"}, "/ade/requests")
     require(title not in get(public, "/"), "Cancelled reservation still public")
     require("CANCELLED" in get(club, "/club/requests"), "Cancellation not reflected for club")
-    print("OK: full public / club / ADE / allocation workflow", flush=True)
+    activity = get(club, "/club/activity")
+    require("CANCELLED" in activity, "Club did not receive cancellation update")
+    require("Transmission test" not in activity and "Accord test" not in activity, "Private administrative notes leaked")
+    html = post(club, "/club/activity/read", {}, "/club/activity")
+    require("0 mise(s) à jour non lue(s)" in html, "Read state not updated")
+    csv = get(ade, "/ade/report.csv")
+    require("reservation,CANCELLED,1" in csv, "CSV report omitted cancelled reservation")
+    print("OK: full public / club / ADE / allocation / notification / reporting workflow", flush=True)
 
 if __name__ == "__main__":
     main()
