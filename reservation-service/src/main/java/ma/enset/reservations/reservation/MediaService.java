@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 class MediaService {
     private final JdbcTemplate db;
     MediaService(JdbcTemplate db){this.db=db;}
-    private static final String PUBLIC="m.status='APPROVED' and e.status='PUBLISHED' and c.published=true and (e.requires_resources=false or exists(select 1 from campus_request q where q.event_id=e.id and q.status='CONFIRMED'))";
+    private static final String PUBLIC="m.status='APPROVED' and e.status='PUBLISHED' and e.public_hidden=false and c.published=true and (e.requires_resources=false or exists(select 1 from campus_request q where q.event_id=e.id and q.status='CONFIRMED'))";
     private static final String JOIN=" from campus_media m join campus_event e on e.id=m.event_id join campus_club c on c.id=e.club_id ";
     List<Map<String,Object>> gallery(long eventId){
         return db.queryForList("select m.id,m.caption"+JOIN+"where e.id=? and "+PUBLIC+" order by m.id",eventId);
@@ -35,6 +35,8 @@ class MediaService {
     public void upload(String username,long eventId,String caption,MultipartFile file){
         if(caption==null||caption.isBlank()||caption.strip().length()>180||file==null||file.isEmpty()||file.getSize()>3_000_000)
             throw bad();
+        if(db.queryForObject("select count(*) from campus_event e join campus_club c on c.id=e.club_id where e.id=? and c.representative=? and e.status not in ('CANCELLED','REJECTED')",Long.class,eventId,username)!=1)
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         // Re-encode supported raster images; remove embedded metadata, reject huge pixel dimensions.
         byte[] bytes;
         try(var input=ImageIO.createImageInputStream(file.getInputStream())){
@@ -57,7 +59,7 @@ class MediaService {
                 if(bytes.length>1_500_000)throw bad();
             }finally{reader.dispose();}
         }catch(IOException ex){throw bad();}
-        var rows=db.queryForList("select e.id from campus_event e join campus_club c on c.id=e.club_id where e.id=? and c.representative=? for update",Long.class,eventId,username);
+        var rows=db.queryForList("select e.id from campus_event e join campus_club c on c.id=e.club_id where e.id=? and c.representative=? and e.status not in ('CANCELLED','REJECTED') for update",Long.class,eventId,username);
         if(rows.size()!=1)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         if(db.queryForObject("select count(*) from campus_media where event_id=? and status<>'REJECTED'",Long.class,eventId)>=6)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Six images maximum");

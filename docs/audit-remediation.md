@@ -1,0 +1,8 @@
+# Audit remediation V1.5/V1.6
+
+## Decision C — event lifecycle
+A published event can be hidden or restored without changing its reservation. Public lists, search, calendar, detail and media use the visibility gate. Permanent cancellation/rejection closes outstanding requests, schedules durable cancellation of confirmed allocations, and compensates a confirmation that completes after the event closes. An unresolved remote operation remains pending and is retried with its original operation ID. Event lock precedes request lock in moderation and allocation completion; no network call inside the normal HTTP transaction. Recovery orders pending operations by last attempt, not only ID. V5 repairs legacy inconsistent states.
+
+Local pilot only. Production blockers remain: named accounts, TLS, secret management, rate limiting, dependency/image vulnerability scans and restored backup validation. Unbounded list queries and DTO refactoring remain follow-up work, not claimed complete.
+
+CI must pass and screenshots must be reviewed before merge.

@@ -13,7 +13,8 @@ class CampusController {
     private final CampusService campus;
     private final MediaService media;
     private final NoticeService notices;
-    CampusController(CampusService campus,MediaService media,NoticeService notices) { this.campus=campus; this.media=media; this.notices=notices; }
+    private final RequestService requests;
+    CampusController(CampusService campus,MediaService media,NoticeService notices) { this.campus=campus; this.media=media; this.notices=notices; this.requests=requests; }
 
     @GetMapping({"/","/clubs","/events"})
     String home(@RequestParam(defaultValue="") String q,Model model) {
@@ -73,6 +74,8 @@ class CampusController {
     }
     @PostMapping("/ade/events/{id}/decision")
     String decision(Principal p,@PathVariable long id,@RequestParam String decision) {
-        campus.moderate(p.getName(),id,decision); return "redirect:/ade/home";
+        campus.moderate(p.getName(),id,decision);
+        if(java.util.List.of("CANCELLED","REJECTED").contains(decision))requests.resumeEvent(p.getName(),id);
+        return "redirect:/ade/home";
     }
 }

@@ -59,6 +59,12 @@ class CampusIntegrationTest {
    media.moderate(photo,"APPROVED");
    assertEquals(1,media.gallery(event).size());
    assertTrue(media.image(photo,false).length>0);
+   campus.moderate("ade-demo",event,"HIDE");
+   assertThrows(ResponseStatusException.class,()->campus.publicEvent(event));
+   assertThrows(ResponseStatusException.class,()->media.image(photo,false));
+   assertTrue(media.gallery(event).isEmpty());
+   campus.moderate("ade-demo",event,"RESTORE");
+   assertEquals(1,media.gallery(event).size());
    media.moderate(photo,"REJECTED");
    assertTrue(media.gallery(event).isEmpty());
    accounts.handover(club,replacement,"new-strong-test-pass-123");
