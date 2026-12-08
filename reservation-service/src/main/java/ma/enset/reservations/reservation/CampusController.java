@@ -14,23 +14,30 @@ class CampusController {
     private final MediaService media;
     private final NoticeService notices;
     private final RequestService requests;
-    CampusController(CampusService campus,MediaService media,NoticeService notices,RequestService requests) { this.campus=campus; this.media=media; this.notices=notices; this.requests=requests; }
+    private final ClubVisualService visuals;
+    CampusController(CampusService campus,MediaService media,NoticeService notices,RequestService requests,ClubVisualService visuals) { this.campus=campus; this.media=media; this.notices=notices; this.requests=requests; this.visuals=visuals; }
 
     @GetMapping({"/","/clubs","/events"})
-    String home(@RequestParam(defaultValue="") String q,Model model) {
+    String home(@RequestParam(defaultValue="") String q,@RequestParam(defaultValue="") String category,jakarta.servlet.http.HttpServletRequest request,Model model) {
         if(q.length()>100)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Recherche trop longue");
         String term=q.strip().toLowerCase(java.util.Locale.ROOT);
         model.addAttribute("q",q);
-        model.addAttribute("clubs",campus.publicClubs().stream().filter(row->matches(row,term,"name","category","description")).toList());
+        if(category.length()>60)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        var clubs=campus.publicClubs();
+        model.addAttribute("categories",clubs.stream().map(row->String.valueOf(row.get("category"))).distinct().sorted().toList());
+        model.addAttribute("category",category);
+        model.addAttribute("clubs",clubs.stream().filter(row->matches(row,term,"name","category","description")&&(category.isBlank()||category.equals(row.get("category")))).toList());
         model.addAttribute("upcoming",campus.publicEvents(false).stream().filter(row->matches(row,term,"title","description","club_name","location")).toList());
         model.addAttribute("past",campus.publicEvents(true).stream().filter(row->matches(row,term,"title","description","club_name","location")).toList());
-        return "campus";
+        return switch(request.getServletPath()){case "/clubs"->"public-directory";case "/events"->"public-events";default->"campus";};
     }
     private static boolean matches(java.util.Map<String,Object> row,String term,String... keys){return term.isEmpty()||java.util.Arrays.stream(keys).anyMatch(k->String.valueOf(row.get(k)).toLowerCase(java.util.Locale.ROOT).contains(term));}
     @GetMapping("/clubs/{id}")
     String club(@PathVariable long id,Model model) {
         model.addAttribute("club",campus.publicClub(id));
-        model.addAttribute("events",campus.publicClubEvents(id));
+        model.addAttribute("upcoming",campus.publicClubEvents(id,false));
+        model.addAttribute("past",campus.publicClubEvents(id,true));
+        model.addAttribute("gallery",media.clubGallery(id));
         return "public-club";
     }
     @GetMapping("/events/{id}")
@@ -54,7 +61,7 @@ class CampusController {
         model.addAttribute("pendingCount",ownRequests.stream().filter(r->java.util.List.of("SUBMITTED","TRANSMITTED","CORRECTION","CONFLICT","CONFIRMING").contains(r.get("status"))).count());
         model.addAttribute("editableDrafts",campus.editableDrafts(p.getName()));
         return switch(request.getServletPath()){
-            case "/club/profile"->"club-profile";
+            case "/club/profile"->{model.addAttribute("visuals",visuals.own(p.getName()));yield "club-profile";}
             case "/club/events"->"club-events";
             case "/club/gallery"->{model.addAttribute("gallery",media.ownGallery(p.getName()));yield "club-gallery";}
             default->"club-workspace";

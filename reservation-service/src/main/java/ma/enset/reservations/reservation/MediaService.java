@@ -22,6 +22,9 @@ class MediaService {
     List<Map<String,Object>> gallery(long eventId){
         return db.queryForList("select m.id,m.caption"+JOIN+"where e.id=? and "+PUBLIC+" order by m.id",eventId);
     }
+    List<Map<String,Object>> clubGallery(long clubId){
+        return db.queryForList("select m.id,m.caption,e.title"+JOIN+"where c.id=? and "+PUBLIC+" order by e.starts_at desc,m.id",clubId);
+    }
     List<Map<String,Object>> ownGallery(String user){
         return db.queryForList("select m.id,m.caption,m.status,e.title from campus_media m join campus_event e on e.id=m.event_id join campus_club c on c.id=e.club_id where c.representative=? order by m.id desc",user);
     }
@@ -40,6 +43,15 @@ class MediaService {
             throw bad();
         if(db.queryForObject("select count(*) from campus_event e join campus_club c on c.id=e.club_id where e.id=? and c.representative=? and e.status not in ('CANCELLED','REJECTED')",Long.class,eventId,username)!=1)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        byte[] bytes=sanitize(file);
+        var rows=db.queryForList("select e.id from campus_event e join campus_club c on c.id=e.club_id where e.id=? and c.representative=? and e.status not in ('CANCELLED','REJECTED') for update",Long.class,eventId,username);
+        if(rows.size()!=1)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if(db.queryForObject("select count(*) from campus_media where event_id=? and status<>'REJECTED'",Long.class,eventId)>=6)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Six images maximum");
+        db.update("insert into campus_media(event_id,caption,image_data,status) values (?,?,?,'PENDING')",eventId,caption.strip(),Base64.getEncoder().encodeToString(bytes));
+    }
+    static byte[] sanitize(MultipartFile file){
+        if(file==null||file.isEmpty()||file.getSize()>3_000_000)throw bad();
         // Re-encode supported raster images; remove embedded metadata, reject huge pixel dimensions.
         byte[] bytes;
         try(var input=ImageIO.createImageInputStream(file.getInputStream())){
@@ -62,11 +74,7 @@ class MediaService {
                 if(bytes.length>1_500_000)throw bad();
             }finally{reader.dispose();}
         }catch(IOException ex){throw bad();}
-        var rows=db.queryForList("select e.id from campus_event e join campus_club c on c.id=e.club_id where e.id=? and c.representative=? and e.status not in ('CANCELLED','REJECTED') for update",Long.class,eventId,username);
-        if(rows.size()!=1)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        if(db.queryForObject("select count(*) from campus_media where event_id=? and status<>'REJECTED'",Long.class,eventId)>=6)
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"Six images maximum");
-        db.update("insert into campus_media(event_id,caption,image_data,status) values (?,?,?,'PENDING')",eventId,caption.strip(),Base64.getEncoder().encodeToString(bytes));
+        return bytes;
     }
     @Transactional
     public void moderate(long id,String decision){
