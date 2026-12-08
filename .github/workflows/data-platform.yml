@@ -6,6 +6,7 @@ on:
       - 'compose.data.yaml'
       - 'compose.yaml'
       - 'Dockerfile'
+      - 'infra/postgres/**'
       - 'scripts/smoke_data_platform.py'
       - 'scripts/check_metrics_security.py'
       - 'scripts/smoke_campus.py'
