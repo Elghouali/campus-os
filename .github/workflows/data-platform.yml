@@ -1,7 +1,5 @@
 name: Data platform verification
 on:
-  push:
-    branches: [feat/data-platform]
   pull_request:
     paths:
       - 'data-platform/**'

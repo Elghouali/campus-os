@@ -19,7 +19,32 @@ def main():
     def ready():
         d=snapshot()["services"]
         return all(r["up"]==1 and r["heap"] is not None and r["container_memory"] is not None for r in d.values())
-    wait_until(ready)
+    try:
+        wait_until(ready)
+    except RuntimeError:
+        # Diagnostics are intentionally confined to the ephemeral CI stack.
+        # Do not print scrape credentials, authorization headers or raw logs.
+        try: print("Last API snapshot:",json.dumps(snapshot()),flush=True)
+        except Exception as e: print("Data API request failed:",type(e).__name__,flush=True)
+        probe = """
+import json
+from urllib.request import urlopen
+from urllib.parse import urlencode
+from data_api import QUERIES
+origin='http://prometheus:9090'
+with urlopen(origin+'/api/v1/targets',timeout=5) as r:
+    targets=json.load(r)['data']['activeTargets']
+for t in targets:
+    print('Target:',json.dumps({k:t.get(k) for k in ('labels','health','lastError','lastScrape','lastScrapeDuration')}))
+for name in ('up','heap','container_memory'):
+    with urlopen(origin+'/api/v1/query?'+urlencode({'query':QUERIES[name]}),timeout=5) as r:
+        print('Query:',name,json.dumps(json.load(r)))
+with urlopen(origin+'/api/v1/label/__name__/values',timeout=5) as r:
+    names=json.load(r)['data']
+print('Matching metric names:',[n for n in names if n.startswith(('campus_container','jvm_memory','process_cpu'))])
+"""
+        subprocess.run(["docker","compose","-f","compose.yaml","-f","compose.data.yaml","exec","-T","data-api","python","-c",probe],check=False)
+        raise
     try:urlopen(base+"/api/overview",timeout=10)
     except HTTPError as e:assert e.code==401
     else:raise RuntimeError("Anonymous metrics leaked")
