@@ -23,7 +23,7 @@ class MediaService {
         return db.queryForList("select m.id,m.caption"+JOIN+"where e.id=? and "+PUBLIC+" order by m.id",eventId);
     }
     List<Map<String,Object>> pending(){
-        return db.queryForList("select m.id,m.caption,m.status,e.title,c.name as club_name"+JOIN+"where m.status='PENDING' order by m.id");
+        return db.queryForList("select m.id,m.caption,m.status,e.title,c.name as club_name"+JOIN+"where m.status in ('PENDING','APPROVED') order by m.id");
     }
     byte[] image(long id,boolean admin){
         String sql="select m.image_data"+JOIN+"where m.id=?"+(admin?"":" and "+PUBLIC);
@@ -66,7 +66,7 @@ class MediaService {
     @Transactional
     public void moderate(long id,String decision){
         if(!List.of("APPROVED","REJECTED").contains(decision))throw bad();
-        if(db.update("update campus_media set status=?,image_data=case when ?='REJECTED' then '' else image_data end where id=? and status='PENDING'",decision,decision,id)!=1)
+        if(db.update("update campus_media set status=?,image_data=case when ?='REJECTED' then '' else image_data end where id=? and (status='PENDING' or (status='APPROVED' and ?='REJECTED'))",decision,decision,id,decision)!=1)
             throw new ResponseStatusException(HttpStatus.CONFLICT);
     }
     private static ResponseStatusException bad(){return new ResponseStatusException(HttpStatus.BAD_REQUEST,"Image JPEG/PNG invalide (max 3 Mo et 2000×2000)");}

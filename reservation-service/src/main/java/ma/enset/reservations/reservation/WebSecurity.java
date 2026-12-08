@@ -34,7 +34,7 @@ class WebSecurity {
         return args -> tx.executeWithoutResult(status -> {
             if (!users.userExists("club-demo")) users.createUser(User.withUsername("club-demo").password(encoder.encode(clubPassword)).roles("CLUB").build());
             if (!users.userExists("ade-demo")) users.createUser(User.withUsername("ade-demo").password(encoder.encode(adePassword)).roles("ADE").build());
-            if (db.queryForObject("select count(*) from campus_club where representative = ?", Long.class, "club-demo") == 0) {
+            if (db.queryForObject("select count(*) from campus_club where name = ?", Long.class, "Club démo") == 0) {
                 db.update("insert into campus_club(name,category,description,representative,published) values (?,?,?,?,?)",
                     "Club démo", "Technologie", "Profil fictif pour tester le portail ENSET Campus.", "club-demo", true);
             }

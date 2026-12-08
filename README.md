@@ -9,7 +9,7 @@ Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l
 
 **Disponible** : tableau de disponibilité par date et créneau, avec salles, terrain et stock de matériel, alimenté par Inventory. Connexion de démo Club ou ADE et traitement explicite des indisponibilités techniques.
 
-**Nouvel incrément (à vérifier en CI)** : portail public, profils des clubs, événements à venir et passés, comptes Club persistés, création de clubs par l’ADE et modération des publications. Ouvrir `/` pour le portail, `/workspace` pour l’espace privé. Les événements publiés ici ne constituent pas une réservation de ressources.
+**Portail Campus** : portail public, profils des clubs, événements à venir et passés, comptes Club persistés, création de clubs par l’ADE et modération des publications. Ouvrir `/` pour le portail, `/workspace` pour l’espace privé. Les événements publiés ici ne constituent pas une réservation de ressources.
 
 **Demandes de ressources (nouvel incrément)** : créer un événement, demander les ressources, transmettre via ADE, consigner la décision, confirmer le lot de manière transactionnelle, reprendre une opération en attente ou annuler. Une publication nécessitant des ressources internes n'est visible qu'après confirmation. La reprise après panne est manuelle via l'ADE.
 
@@ -77,7 +77,7 @@ Si la validation échoue, corriger `.env` avant de lancer `up`. La [validation s
 
 Ouvrir [http://localhost:8080](http://localhost:8080) (ou le port choisi). Se connecter avec `club-demo` ou `ade-demo` et le mot de passe correspondant dans `.env`. Choisir le **16 décembre 2026, de 10:00 à 12:00** (heure de Casablanca) : salle démo A occupée, B disponible, C indisponible et **1 micro sur 3** disponible.
 
-Seule l’interface web est exposée sur `127.0.0.1`, port `8080` par défaut (`WEB_PORT` pour le changer). Inventory écoute sur `8081` et PostgreSQL sur `5432` dans leurs réseaux Docker, sans publication sur le poste. Ce profil et ses données fictives ne sont pas destinés à un déploiement réel.
+Seule l’interface web est exposée sur `127.0.0.1`, port `8080` par défaut (`WEB_PORT` pour le changer). Inventory écoute sur `8081` et PostgreSQL sur `5432` dans leurs réseaux Docker, sans publication sur le poste. Ce profil et ses données fictives ne sont pas destinés à un déploiement réel. Pour tester toutes les fonctionnalités, ouvrir / puis Espace privé, ou utiliser /workspace après connexion. Les comptes de démonstration servent à l’amorçage uniquement.
 
 ### 4. Diagnostiquer ou arrêter
 
