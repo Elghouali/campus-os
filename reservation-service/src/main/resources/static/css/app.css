@@ -24,3 +24,14 @@ section{margin-bottom:1.5rem}footer{margin-top:3rem}.workspace-grid{display:grid
 textarea{font:inherit;min-height:6rem;resize:vertical;padding:.6rem;border:1px solid #8da1b6;border-radius:.45rem;width:100%}.inline{display:flex;align-items:center;gap:.5rem}.inline input{min-height:auto}.card{overflow-wrap:anywhere}
 
 .event-photo{width:100%;aspect-ratio:4/3;object-fit:contain;background:#e8eef4;border-radius:.5rem}figure.card{margin:0}details{margin-top:.8rem}summary{cursor:pointer;color:#13487a;font-weight:600}select{font:inherit;padding:.55rem;border:1px solid #8da1b6;border-radius:.45rem;background:white;color:inherit}
+
+/* Pilot acceptance: prevent intrinsic form controls and long labels from widening mobile pages. */
+main{overflow-wrap:anywhere}label,.card,.workspace-grid>*{min-width:0}
+input:not([type=checkbox]),select,textarea{max-width:100%;min-width:0;width:100%}
+button,.cta{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.topbar{flex-wrap:wrap}nav a{max-width:100%}
+@media(max-width:480px){
+  .campus-nav,.workspace-nav{gap:.65rem}.brand{flex-basis:100%}
+  .filters{display:grid;grid-template-columns:minmax(0,1fr)}
+  .hero{padding:1.2rem}.card{padding:.85rem}
+}

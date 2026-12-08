@@ -36,7 +36,7 @@ jobs:
       - run: mvn --batch-mode --no-transfer-progress verify
   compose-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       WEB_PORT: "8082"
     steps:
@@ -78,6 +78,22 @@ jobs:
         run: python3 scripts/smoke_campus.py
       - name: Exercise access isolation, correction and automatic recovery
         run: python3 scripts/smoke_security_recovery.py
+      - name: Install browser acceptance tools
+        run: |
+          python3 -m pip install -r scripts/requirements-acceptance.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Browser acceptance on desktop and mobile
+        run: python3 scripts/acceptance_browser.py
+      - name: Measure public read latency and container resources
+        run: python3 scripts/acceptance_performance.py
+      - name: Publish acceptance screenshots and performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: campus-acceptance
+          path: acceptance-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Check dashboard behavior when Inventory stops
         run: |
           docker compose stop inventory-service

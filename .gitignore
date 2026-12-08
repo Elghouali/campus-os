@@ -11,3 +11,5 @@ target/
 
 backups/
 *.dump
+
+acceptance-results/
