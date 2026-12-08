@@ -35,7 +35,8 @@ jobs:
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress verify
   compose-smoke:
-    runs-on: ubuntu-latest
+    # Keep the runner compatible with the pinned Playwright version.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       WEB_PORT: "8082"
