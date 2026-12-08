@@ -15,7 +15,9 @@ Plateforme de demandes de salles, de terrain et de matériel pour les clubs de l
 
 **Organisation** : calendrier public par mois, catalogue et blocages externes gérés par l'ADE, journal des demandes et publications côté club, rapport par état côté ADE. Voir [exploitation](docs/operations.md).
 
-**Pas encore implémenté** : passation et révocation complète des comptes, notifications actives, galerie, recherche avancée, export de rapports, reprise automatique, profil production sécurisé et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
+**Publications et accès** : recherche simple, galerie JPEG/PNG modérée par l’ADE, passation de représentant avec désactivation de l’ancien compte et conservation de l’historique. Les photos sont réencodées pour supprimer les métadonnées ; elles ne sont accessibles publiquement qu’après approbation et publication valide de l’événement.
+
+**Pas encore implémenté** : notifications actives, export de rapports, reprise automatique, renouvellement autonome des mots de passe, profil production sécurisé et chatbot. Les données fournies sont fictives; ce profil n’est pas destiné à la production.
 
 ## Démarrage local avec Docker Compose
 

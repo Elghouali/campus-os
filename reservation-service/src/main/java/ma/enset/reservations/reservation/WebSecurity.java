@@ -47,9 +47,21 @@ class WebSecurity {
     }
 
     @Bean @Profile("demo")
-    SecurityFilterChain demoWebFilter(HttpSecurity http) throws Exception {
-        return http.authorizeHttpRequests(registry -> registry
-            .requestMatchers(HttpMethod.GET, "/", "/clubs", "/clubs/*", "/events", "/events/*", "/calendar", "/login", "/css/**").permitAll()
+    SecurityFilterChain demoWebFilter(HttpSecurity http, JdbcTemplate db) throws Exception {
+        return http.addFilterAfter(new org.springframework.web.filter.OncePerRequestFilter() {
+            @Override protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request,jakarta.servlet.http.HttpServletResponse response,jakarta.servlet.FilterChain chain) throws java.io.IOException,jakarta.servlet.ServletException {
+                var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                if(auth!=null && auth.isAuthenticated() && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
+                    if(db.queryForObject("select count(*) from users where username=? and enabled=false",Long.class,auth.getName())>0) {
+                        var session=request.getSession(false);if(session!=null)session.invalidate();
+                        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                        response.sendRedirect(request.getContextPath()+"/login");return;
+                    }
+                }
+                chain.doFilter(request,response);
+            }
+        }, org.springframework.security.web.context.SecurityContextHolderFilter.class).authorizeHttpRequests(registry -> registry
+            .requestMatchers(HttpMethod.GET, "/", "/clubs", "/clubs/*", "/events", "/events/*", "/calendar", "/media/*", "/login", "/css/**").permitAll()
             .requestMatchers("/ade/**").hasRole("ADE")
             .requestMatchers("/club/**").hasRole("CLUB")
             .requestMatchers(HttpMethod.GET, "/workspace", "/disponibilites").hasAnyRole("CLUB","ADE")

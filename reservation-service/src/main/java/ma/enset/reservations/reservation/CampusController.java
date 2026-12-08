@@ -11,15 +11,20 @@ import org.springframework.web.bind.annotation.*;
 @Controller @Profile("demo")
 class CampusController {
     private final CampusService campus;
-    CampusController(CampusService campus) { this.campus=campus; }
+    private final MediaService media;
+    CampusController(CampusService campus,MediaService media) { this.campus=campus; this.media=media; }
 
     @GetMapping({"/","/clubs","/events"})
-    String home(Model model) {
-        model.addAttribute("clubs",campus.publicClubs());
-        model.addAttribute("upcoming",campus.publicEvents(false));
-        model.addAttribute("past",campus.publicEvents(true));
+    String home(@RequestParam(defaultValue="") String q,Model model) {
+        if(q.length()>100)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Recherche trop longue");
+        String term=q.strip().toLowerCase(java.util.Locale.ROOT);
+        model.addAttribute("q",q);
+        model.addAttribute("clubs",campus.publicClubs().stream().filter(row->matches(row,term,"name","category","description")).toList());
+        model.addAttribute("upcoming",campus.publicEvents(false).stream().filter(row->matches(row,term,"title","description","club_name","location")).toList());
+        model.addAttribute("past",campus.publicEvents(true).stream().filter(row->matches(row,term,"title","description","club_name","location")).toList());
         return "campus";
     }
+    private static boolean matches(java.util.Map<String,Object> row,String term,String... keys){return term.isEmpty()||java.util.Arrays.stream(keys).anyMatch(k->String.valueOf(row.get(k)).toLowerCase(java.util.Locale.ROOT).contains(term));}
     @GetMapping("/clubs/{id}")
     String club(@PathVariable long id,Model model) {
         model.addAttribute("club",campus.publicClub(id));
@@ -28,7 +33,7 @@ class CampusController {
     }
     @GetMapping("/events/{id}")
     String event(@PathVariable long id,Model model) {
-        model.addAttribute("event",campus.publicEvent(id)); return "public-event";
+        model.addAttribute("event",campus.publicEvent(id)); model.addAttribute("gallery",media.gallery(id)); return "public-event";
     }
     @GetMapping("/workspace")
     String workspace(org.springframework.security.core.Authentication auth) {

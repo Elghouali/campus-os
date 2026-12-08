@@ -6,6 +6,10 @@ server:
         http-only: true
         same-site: lax
 spring:
+  servlet:
+    multipart:
+      max-file-size: 3MB
+      max-request-size: 4MB
   application:
     name: reservation-service
 reservation:
