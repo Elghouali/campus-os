@@ -35,7 +35,7 @@ def main():
     def decision(event,action):
         return post(ade,f"/ade/events/{event}/decision",{"decision":action},"/ade/home")
     def approve(req):
-        return post(ade,f"/ade/requests/{req}",{"action":"APPROVE","note":"CI"},"/ade/requests")
+        return post(ade,f"/ade/requests/{req}",{"action":"APPROVE","note":"CI"},"/ade/home")
     title="Lifecycle hide restore release"
     event,req=create(title,"15")
     approve(req);decision(event,"PUBLISHED")
