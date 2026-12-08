@@ -74,6 +74,8 @@ jobs:
         run: python3 scripts/check_compose_ports.py running
       - name: Log in as Club and ADE and verify the dashboard
         run: python3 scripts/smoke_compose.py online
+      - name: Exercise event, reservation, publication and cancellation
+        run: python3 scripts/smoke_campus.py
       - name: Check dashboard behavior when Inventory stops
         run: |
           docker compose stop inventory-service
