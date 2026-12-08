@@ -17,7 +17,7 @@ services:
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
     networks: [services, data, telemetry]
   prometheus:
-    image: prom/prometheus:v3.13.6
+    image: ghcr.io/prometheus/prometheus:v3.13.6-distroless@sha256:57bdac72f9ca61ef5743d97f34cd354dd2b6f8a3e4894b06ac1877c9d32ad211
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus

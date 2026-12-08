@@ -32,8 +32,8 @@ jobs:
           docker build -t campus-postgres:audit infra/postgres
           images=(campus-inventory campus-web campus-postgres)
           if [ -f compose.data.yaml ]; then
-            docker pull prom/prometheus:v3.13.6
-            docker tag prom/prometheus:v3.13.6 campus-prometheus:audit
+            docker pull ghcr.io/prometheus/prometheus:v3.13.6-distroless@sha256:57bdac72f9ca61ef5743d97f34cd354dd2b6f8a3e4894b06ac1877c9d32ad211
+            docker tag ghcr.io/prometheus/prometheus:v3.13.6-distroless@sha256:57bdac72f9ca61ef5743d97f34cd354dd2b6f8a3e4894b06ac1877c9d32ad211 campus-prometheus:audit
             images+=(campus-data campus-prometheus)
           fi
           for image in "${images[@]}"; do
