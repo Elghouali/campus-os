@@ -1,12 +1,25 @@
 """CI-only real HTTP and PostgreSQL assertions for terminal event compensation."""
 import os, subprocess, time
-from smoke_campus import browser,get,login,match,post
+from smoke_campus import BASE,browser,get,login,match,post
+from urllib.request import build_opener,ProxyHandler,HTTPRedirectHandler
+from urllib.error import HTTPError
 from smoke_security_recovery import record,denied
 from smoke_compose import require
 def sql(service,user,statement):
     return subprocess.check_output(["docker","compose","exec","-T",service,"psql","-X","-At","-v","ON_ERROR_STOP=1","-U",user,"-d",user,"-c",statement],text=True).strip()
 def occupancy(req):
     return int(sql("inventory-db","inventory",f"select count(*) from inventory_occupancy where request_key='campus-{int(req)}' and source='CONFIRMED'"))
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        return None
+def assert_hidden(event,title):
+    client=build_opener(ProxyHandler({}),NoRedirect())
+    try:
+        with client.open(BASE+f"/events/{event}",timeout=15) as response:
+            raise RuntimeError(f"Hidden event returned HTTP {response.status}")
+    except HTTPError as error:
+        require(error.code==404,f"Hidden event returned {error.code}, expected 404")
+        require(title not in error.read().decode(),"Hidden event title leaked in error response")
 def main():
     club=login("club-demo",os.environ["CLUB_DEMO_PASSWORD"])
     ade=login("ade-demo",os.environ["ADE_DEMO_PASSWORD"])
@@ -29,12 +42,13 @@ def main():
     require(occupancy(req)==1,"Expected actual allocation")
     decision(event,"HIDE")
     require(occupancy(req)==1,"Hiding released allocated stock")
-    denied(lambda:get(public,f"/events/{event}"),(403,404))
+    assert_hidden(event,title)
     require(title not in get(public,"/calendar?month=2033-05"),"Hidden event leaked in calendar")
     decision(event,"RESTORE")
     require(title in get(public,f"/events/{event}"),"Restore failed")
     decision(event,"CANCELLED")
     require(occupancy(req)==0,"Cancelled event retained allocation")
+    assert_hidden(event,title)
     denied(lambda:approve(req),(403,409))
     denied(lambda:decision(event,"RESTORE"),(403,409))
     title="Lifecycle cancellation during confirmation"

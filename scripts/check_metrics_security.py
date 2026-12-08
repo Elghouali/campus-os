@@ -5,7 +5,7 @@ cid=subprocess.check_output(prefix+["ps","-q","prometheus"],text=True).strip()
 details=json.loads(subprocess.check_output(["docker","inspect",cid],text=True))[0]
 network=next(n for n in details["NetworkSettings"]["Networks"] if n.endswith("_telemetry"))
 probe=r"""
-import os,base64,http.client
+import os,base64,http.client,time
 def get(host,path,credentials=None):
     c=http.client.HTTPConnection(host,9091,timeout=10)
     headers={}
@@ -20,6 +20,16 @@ def get(host,path,credentials=None):
 good='metrics-scraper:'+os.environ['METRICS_PASSWORD']
 bad=[None,'metrics-scraper:wrong-password','club-demo:'+os.environ['CLUB_DEMO_PASSWORD'],'ade-demo:'+os.environ['ADE_DEMO_PASSWORD'],'inventory-client:'+os.environ['INVENTORY_API_PASSWORD']]
 for host in ('reservation-service','inventory-service'):
+    deadline=time.monotonic()+120
+    while True:
+        try:
+            status,body=get(host,'/actuator/prometheus',good)
+            break
+        except (ConnectionError,TimeoutError):
+            if time.monotonic()>=deadline:
+                raise RuntimeError(f"{host}: management port never became reachable")
+            time.sleep(2)
+    assert status==200 and b'jvm_memory_used_bytes' in body,(host,status)
     for credentials in bad:
         status,body=get(host,'/actuator/prometheus',credentials)
         assert status in (401,403), (host,status)

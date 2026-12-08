@@ -1,6 +1,5 @@
 package ma.enset.reservations.inventory;
 
-import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -26,7 +25,7 @@ class MetricsSecurity {
         var users=new InMemoryUserDetailsManager(User.withUsername("metrics-scraper").password(encoder.encode(password)).roles("METRICS").build());
         var provider=new DaoAuthenticationProvider(users);
         provider.setPasswordEncoder(encoder);
-        return http.securityMatcher(EndpointRequest.toAnyEndpoint())
+        return http.securityMatcher("/actuator", "/actuator/**")
             .authenticationProvider(provider)
             .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(r->r.requestMatchers(org.springframework.http.HttpMethod.GET,"/actuator/prometheus","/actuator/health").hasRole("METRICS").anyRequest().denyAll())
