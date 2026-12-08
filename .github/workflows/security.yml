@@ -1,0 +1,59 @@
+name: Security verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Scan source for exposed secrets
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --offline-scan --scanners secret --skip-dirs /src/.git --exit-code 1 --severity HIGH,CRITICAL /src
+      - name: Build images for dependency and OS scanning
+        run: |
+          docker build --build-arg MODULE=inventory-service -t campus-inventory:audit .
+          docker build --build-arg MODULE=reservation-service -t campus-web:audit .
+          if [ -f data-platform/Dockerfile ]; then docker build -t campus-data:audit data-platform; fi
+      - name: Scan actual image archives (no Docker socket mounted into scanner)
+        shell: bash
+        run: |
+          mkdir -p security-results
+          cache="$(mktemp -d)"
+          archive="$(mktemp -d)"
+          trap 'rm -rf "$cache" "$archive"' EXIT
+          failed=0
+          docker build -t campus-postgres:audit infra/postgres
+          images=(campus-inventory campus-web campus-postgres)
+          if [ -f compose.data.yaml ]; then
+            docker pull prom/prometheus:v3.13.6
+            docker tag prom/prometheus:v3.13.6 campus-prometheus:audit
+            images+=(campus-data campus-prometheus)
+          fi
+          for image in "${images[@]}"; do
+            if ! docker image inspect "$image:audit" >/dev/null 2>&1; then
+              exit 1
+            fi
+            docker save "$image:audit" -o "$archive/image.tar"
+            docker run --rm --user "$(id -u):$(id -g)" -v "$cache:/cache" -v "$archive:/scan:ro" -v "$PWD/security-results:/out" aquasec/trivy:0.77.0 image --cache-dir /cache --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL --format json --output "/out/$image.json" --exit-code 1 --timeout 10m || failed=1
+            rm -f "$archive/image.tar"
+            if [ -f "security-results/$image.json" ]; then
+              python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); v=[(r.get("Target"),x.get("VulnerabilityID"),x.get("PkgName"),x.get("InstalledVersion"),x.get("FixedVersion"),x.get("Severity")) for r in d.get("Results",[]) for x in (r.get("Vulnerabilities") or [])]; print("HIGH/CRITICAL findings:",len(v)); [print(*x,sep=" | ") for x in v]' "security-results/$image.json"
+            else
+              echo "Scanner did not produce a report for $image"; failed=1
+            fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: security-scan
+          path: security-results/
+          if-no-files-found: ignore
+          retention-days: 7

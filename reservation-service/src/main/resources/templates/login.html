@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · ENSET Réservations</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body><main class="auth">
+  <p class="eyebrow">ENSET · DÉMONSTRATION</p>
+  <h1>Connexion</h1><a th:href="@{/}">Retour au portail public</a>
+  <p>Accès réservé aux représentants des clubs et de l’ADE.</p>
+  <p class="notice" th:if="${param.error}" role="alert">Identifiant ou mot de passe incorrect.</p>
+  <p th:if="${param.logout}" role="status">Vous êtes déconnecté.</p>
+  <form th:action="@{/login}" method="post" class="login">
+    <label>Identifiant <input name="username" autocomplete="username" required autofocus></label>
+    <label>Mot de passe <input type="password" name="password" autocomplete="current-password" required></label>
+    <button type="submit">Se connecter</button>
+  </form>
+</main></body>
+</html>
