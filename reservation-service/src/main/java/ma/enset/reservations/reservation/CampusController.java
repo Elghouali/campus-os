@@ -14,7 +14,7 @@ class CampusController {
     private final MediaService media;
     private final NoticeService notices;
     private final RequestService requests;
-    CampusController(CampusService campus,MediaService media,NoticeService notices) { this.campus=campus; this.media=media; this.notices=notices; this.requests=requests; }
+    CampusController(CampusService campus,MediaService media,NoticeService notices,RequestService requests) { this.campus=campus; this.media=media; this.notices=notices; this.requests=requests; }
 
     @GetMapping({"/","/clubs","/events"})
     String home(@RequestParam(defaultValue="") String q,Model model) {
