@@ -16,6 +16,8 @@ Scope: reviewed Compose networks and runtime configuration, CI permissions and a
 
 No ignored vulnerability flags or scanner severity reductions. Previous successful scans remain historical evidence only. Newly scanned third-party images may surface unpatched findings; investigate before merge. Both PRs stay draft until user approval and review of the new CI results. Residence and Finance remain deferred.
 
+Prometheus receives equivalent runtime restrictions in the optional Data overlay; its named TSDB volume remains writable. The Data workflow is triggered by base Compose and Dockerfile changes as well. Runtime acceptance and image findings must be checked on the new commit.
+
 ## Follow-up findings and remediation (8 December)
 - Scan reports: 0 findings in application images, 100 in Debian PostgreSQL runtime and 110 in old Prometheus runtime (package/binary findings, not unique CVEs). Replace PostgreSQL 16 Debian with 16 Alpine while retaining the major version; migrate any existing persistent data via a tested logical dump/restore into fresh volumes (do not reuse glibc-initialized clusters across libc variants). CI uses new volumes. Update Prometheus to upstream stable v3.16.0, published November 5. New scans must pass without ignored findings.
 - Maven Central HTTP 429: use shared locked BuildKit Maven cache and bounded retries for HTTP 429 only. Fail other build errors immediately.
@@ -23,3 +25,6 @@ No ignored vulnerability flags or scanner severity reductions. Previous successf
 
 ## Residual image findings
 The Alpine migration reduced PostgreSQL findings from 100 to 26, all attributed to the Go standard library embedded in gosu. Gosu upstream release 1.20 is built with Go 1.24.6. Preserve the official PostgreSQL image/entrypoint, rebuild the identical upstream gosu source at commit 29b939aa5bd4dc588af765b8248f6e39150d2565 using Go 1.27.3 and Go module verification, and rescan the actual derived runtime. No binary is hidden or excluded. Validate initialization, privilege drop, transactions and dump/restore. Prometheus v3.16.0 still contains x/net v0.61.0; stable v3.13.6 (published December 3) declares v0.62.0 in go.mod. Use this patched branch and revalidate; preserve existing TSDB data via backup and compatibility checks before a version downgrade. For local fictional metrics only, a fresh TSDB volume is an alternative. New findings and full CI evidence remain pending.
+
+## Published image correction
+The plain Docker Hub v3.13.6 tag is absent (manifest unknown). Use the official Prometheus GHCR v3.13.6-distroless manifest pinned to sha256:57bdac72f9ca61ef5743d97f34cd354dd2b6f8a3e4894b06ac1877c9d32ad211, verified against https://github.com/prometheus/prometheus/pkgs/container/prometheus/ on December 8. Both Compose and the strict security scanner use the exact same immutable image. No shell is required by the current Prometheus configuration. Verify startup, scraping, API and image scan in CI. PostgreSQL derived image scan already reported zero HIGH/CRITICAL in V1.5.

@@ -1,0 +1,58 @@
+name: Data platform verification
+on:
+  pull_request:
+    paths:
+      - 'data-platform/**'
+      - 'compose.data.yaml'
+      - 'compose.yaml'
+      - 'Dockerfile'
+      - 'infra/postgres/**'
+      - 'scripts/smoke_data_platform.py'
+      - 'scripts/check_metrics_security.py'
+      - 'scripts/smoke_campus.py'
+      - '**/MetricsSecurity.java'
+      - '**/WebSecurity.java'
+      - 'scripts/smoke_event_lifecycle.py'
+      - '**/ContainerMetrics.java'
+      - '**/pom.xml'
+      - '**/application.yml'
+      - '.github/workflows/data-platform.yml'
+permissions:
+  contents: read
+jobs:
+  data-platform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      WEB_PORT: "8082"
+      DATA_PORT: "8090"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Unit and HTTP tests
+        run: PYTHONPATH=data-platform python3 -m unittest discover -s data-platform/tests -v
+      - name: Generate isolated credentials
+        shell: bash
+        run: |
+          for key in CAMPUS_DB_PASSWORD INVENTORY_DB_PASSWORD INVENTORY_API_PASSWORD CLUB_DEMO_PASSWORD ADE_DEMO_PASSWORD METRICS_PASSWORD DATA_ADMIN_PASSWORD; do
+            value="$(openssl rand -hex 16)"
+            echo "::add-mask::$value"
+            printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+          done
+      - name: Validate overlay
+        run: docker compose -f compose.yaml -f compose.data.yaml config --quiet
+      - name: Start full pilot
+        run: docker compose -f compose.yaml -f compose.data.yaml up -d --build --wait --wait-timeout 180
+      - name: Check monitoring account authorization
+        run: python3 scripts/check_metrics_security.py
+      - name: Check telemetry and independence
+        run: python3 scripts/smoke_data_platform.py
+      - name: Verify real reservations with monitoring stopped
+        run: python3 scripts/smoke_campus.py
+      - name: Logs if failed
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.data.yaml logs --tail=80
+      - name: Cleanup isolated CI volumes
+        if: always()
+        run: docker compose -f compose.yaml -f compose.data.yaml down --volumes
