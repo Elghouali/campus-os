@@ -4,7 +4,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.5.16</version>
+    <version>4.2.0</version>
     <relativePath/>
   </parent>
   <groupId>ma.enset.reservations</groupId>
@@ -17,9 +17,5 @@
   </modules>
   <properties>
     <java.version>21</java.version>
-    <!-- Same-major security updates identified by Trivy; revalidate the managed stack. -->
-    <jackson-bom.version>2.21.7</jackson-bom.version>
-    <tomcat.version>10.1.59</tomcat.version>
-    <postgresql.version>42.7.12</postgresql.version>
   </properties>
 </project>
