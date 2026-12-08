@@ -35,7 +35,7 @@ class DashboardTest {
     @Test
     void requiresLogin() throws Exception {
         mvc.perform(get("/disponibilites")).andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
