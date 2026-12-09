@@ -12,7 +12,7 @@ RUN --mount=type=cache,id=campus-maven,target=/root/.m2/repository,sharing=locke
       sleep "$((attempt * 30))"; \
     done
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 # Apply available security updates in the runtime distribution.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
