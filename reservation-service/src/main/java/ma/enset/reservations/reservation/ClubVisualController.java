@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,7 +40,8 @@ class ClubVisualController {
 @Service @Profile("demo")
 class ClubVisualService {
     private final JdbcTemplate db;
-    ClubVisualService(JdbcTemplate db){this.db=db;}
+    private final TransactionTemplate tx;
+    ClubVisualService(JdbcTemplate db,TransactionTemplate tx){this.db=db;this.tx=tx;}
     private static void kind(String kind){
         if(!List.of("LOGO","COVER").contains(kind))throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
@@ -60,15 +62,16 @@ class ClubVisualService {
     byte[] adminImage(long id){
         return Base64.getDecoder().decode(one(db.queryForList("select image_data from campus_club_visual where id=?",String.class,id)));
     }
-    @Transactional
     public void upload(String user,String kind,MultipartFile file){
         kind(kind);
         long club=one(db.queryForList("select id from campus_club where representative=?",Long.class,user));
         byte[] bytes=MediaService.sanitize(file);
-        one(db.queryForList("select id from campus_club where id=? and representative=? for update",Long.class,club,user));
-        // New ID on every replacement: a stale moderation action cannot approve different bytes.
-        db.update("delete from campus_club_visual where club_id=? and kind=? and status='PENDING'",club,kind);
-        db.update("insert into campus_club_visual(club_id,kind,status,image_data) values (?,?,'PENDING',?)",club,kind,Base64.getEncoder().encodeToString(bytes));
+        tx.executeWithoutResult(status -> {
+            one(db.queryForList("select id from campus_club where id=? and representative=? for update",Long.class,club,user));
+            // New ID on every replacement: a stale moderation action cannot approve different bytes.
+            db.update("delete from campus_club_visual where club_id=? and kind=? and status='PENDING'",club,kind);
+            db.update("insert into campus_club_visual(club_id,kind,status,image_data) values (?,?,'PENDING',?)",club,kind,Base64.getEncoder().encodeToString(bytes));
+        });
     }
     @Transactional
     public void moderate(long id,String decision){

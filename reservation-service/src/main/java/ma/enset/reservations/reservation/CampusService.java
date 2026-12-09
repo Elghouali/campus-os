@@ -94,7 +94,7 @@ class CampusService {
     @Transactional
     public void editDraft(String username,long id,String title,String description,LocalDateTime start,LocalDateTime end,String location,boolean requiresResources) {
         validateSlot(start,end,requiresResources);
-        one(db.queryForList("select e.id from campus_event e join campus_club c on c.id=e.club_id where e.id=? and e.status='DRAFT' and c.representative=? for update of e",id,username));
+        one(db.queryForList("select e.id from campus_event e join campus_club c on c.id=e.club_id where e.id=? and e.status='DRAFT' and c.representative=? for update of e,c",id,username));
         if(db.queryForObject("select count(*) from campus_request where event_id=?",Long.class,id)>0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Un brouillon avec demande ne peut pas être modifié");
         db.update("update campus_event set title=?,description=?,starts_at=?,ends_at=?,location=?,requires_resources=? where id=?",
