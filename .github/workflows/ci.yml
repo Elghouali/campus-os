@@ -85,16 +85,16 @@ jobs:
         run: python3 scripts/smoke_security_recovery.py
       - name: Verify event cancellation and allocation compensation
         run: python3 scripts/smoke_event_lifecycle.py
-      - name: Verify backup and restoration of both databases
-        run: python3 scripts/verify_backup_restore.py
-      - name: Wait for Campus after restore
-        run: python3 scripts/smoke_compose.py online
       - name: Install browser acceptance tools
         run: |
           python3 -m pip install -r scripts/requirements-acceptance.txt
           python3 -m playwright install --with-deps chromium
       - name: Browser acceptance on desktop and mobile
         run: python3 scripts/acceptance_browser.py
+      - name: Verify backup and restoration of both databases
+        run: python3 scripts/verify_backup_restore.py
+      - name: Wait for Campus after restore
+        run: python3 scripts/smoke_compose.py online
       - name: Measure public read latency and container resources
         run: python3 scripts/acceptance_performance.py
       - name: Publish acceptance screenshots and performance report
