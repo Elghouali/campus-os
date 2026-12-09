@@ -62,7 +62,7 @@ class WebSecurity {
             }
         }, org.springframework.security.web.context.SecurityContextHolderFilter.class).authorizeHttpRequests(registry -> registry
             .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
-            .requestMatchers(HttpMethod.GET, "/", "/clubs", "/clubs/*", "/events", "/events/*", "/calendar", "/media/*", "/login", "/css/**").permitAll()
+            .requestMatchers(HttpMethod.GET, "/", "/clubs", "/clubs/*", "/clubs/*/visual/*", "/events", "/events/*", "/calendar", "/media/*", "/login", "/css/**").permitAll()
             .requestMatchers("/ade/**").hasRole("ADE")
             .requestMatchers("/club/**").hasRole("CLUB")
             .requestMatchers(HttpMethod.GET, "/workspace", "/disponibilites").hasAnyRole("CLUB","ADE")
