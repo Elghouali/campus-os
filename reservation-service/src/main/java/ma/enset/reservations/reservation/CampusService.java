@@ -33,10 +33,10 @@ class CampusService {
         return rows.getFirst();
     }
     List<Map<String,Object>> publicClubs() {
-        return db.queryForList("select id,name,category,description,recruiting from campus_club where published=true order by name");
+        return db.queryForList("select c.id,c.name,c.category,c.description,c.recruiting,exists(select 1 from campus_club_visual v where v.club_id=c.id and v.kind='LOGO' and v.status='APPROVED') as has_logo from campus_club c where published=true order by name");
     }
     Map<String,Object> publicClub(long id) {
-        return one(db.queryForList("select id,name,category,description,recruiting from campus_club where published=true and id=?",id));
+        return one(db.queryForList("select c.id,c.name,c.category,c.description,c.recruiting,exists(select 1 from campus_club_visual v where v.club_id=c.id and v.kind='LOGO' and v.status='APPROVED') as has_logo,exists(select 1 from campus_club_visual v where v.club_id=c.id and v.kind='COVER' and v.status='APPROVED') as has_cover from campus_club c where published=true and id=?",id));
     }
     private static final String PUBLIC_EVENTS = """
         select e.id,e.club_id,e.title,e.description,e.starts_at,e.ends_at,e.location,c.name as club_name
@@ -49,6 +49,10 @@ class CampusService {
     }
     List<Map<String,Object>> publicClubEvents(long id) {
         return db.queryForList(PUBLIC_EVENTS+" and e.club_id=? order by e.starts_at desc",id);
+    }
+    List<Map<String,Object>> publicClubEvents(long id,boolean past) {
+        var now=LocalDateTime.now(DashboardController.CASABLANCA);
+        return db.queryForList(PUBLIC_EVENTS+" and e.club_id=?"+(past?" and e.ends_at < ? order by e.starts_at desc":" and e.ends_at >= ? order by e.starts_at"),id,now);
     }
     Map<String,Object> publicEvent(long id) { return one(db.queryForList(PUBLIC_EVENTS+" and e.id=?",id)); }
     Map<String,Object> ownClub(String username) { return one(db.queryForList("select * from campus_club where representative=?",username)); }
@@ -78,11 +82,33 @@ class CampusService {
         if(n!=1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
     @Transactional
-    public void createEvent(String username,String title,String description,LocalDateTime start,LocalDateTime end,String location,boolean requiresResources) {
+    public void editClub(long id,String name,String category,String description) {
+        try {
+            if(db.update("update campus_club set name=?,category=?,description=? where id=?",required(name,100),required(category,60),required(description,2000),id)!=1)
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch(DuplicateKeyException ex) {throw new ResponseStatusException(HttpStatus.CONFLICT,"Nom de club déjà utilisé");}
+    }
+    List<Long> editableDrafts(String username) {
+        return db.queryForList("select e.id from campus_event e join campus_club c on c.id=e.club_id where c.representative=? and e.status='DRAFT' and not exists(select 1 from campus_request q where q.event_id=e.id)",Long.class,username);
+    }
+    @Transactional
+    public void editDraft(String username,long id,String title,String description,LocalDateTime start,LocalDateTime end,String location,boolean requiresResources) {
+        validateSlot(start,end,requiresResources);
+        one(db.queryForList("select e.id from campus_event e join campus_club c on c.id=e.club_id where e.id=? and e.status='DRAFT' and c.representative=? for update of e,c",id,username));
+        if(db.queryForObject("select count(*) from campus_request where event_id=?",Long.class,id)>0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Un brouillon avec demande ne peut pas être modifié");
+        db.update("update campus_event set title=?,description=?,starts_at=?,ends_at=?,location=?,requires_resources=? where id=?",
+            required(title,140),required(description,4000),start,end,required(location,160),requiresResources,id);
+    }
+    private static void validateSlot(LocalDateTime start,LocalDateTime end,boolean requiresResources) {
         if(start==null || end==null || !start.isBefore(end) || (requiresResources && java.time.Duration.between(start,end).compareTo(java.time.Duration.ofHours(24))>0) ||
             DashboardController.CASABLANCA.getRules().getValidOffsets(start).size()!=1 ||
             DashboardController.CASABLANCA.getRules().getValidOffsets(end).size()!=1)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Créneau invalide");
+    }
+    @Transactional
+    public void createEvent(String username,String title,String description,LocalDateTime start,LocalDateTime end,String location,boolean requiresResources) {
+        validateSlot(start,end,requiresResources);
         long club=((Number)ownClub(username).get("id")).longValue();
         db.update("insert into campus_event(club_id,title,description,starts_at,ends_at,location,status,requires_resources) values (?,?,?,?,?,?,?,?)",
             club,required(title,140),required(description,4000),start,end,required(location,160),"DRAFT",requiresResources);

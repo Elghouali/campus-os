@@ -19,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -35,9 +38,50 @@ class CampusIntegrationTest {
  @Autowired CampusService campus;
  @Autowired AccountService accounts;
  @Autowired MediaService media;
+ @Autowired ClubVisualService visuals;
  @Autowired JdbcTemplate db;
  @Autowired JdbcUserDetailsManager users;
  @Autowired MockMvc mvc;
+
+ @Test void visualModerationAndRoleBoundaries() throws Exception {
+   String suffix=UUID.randomUUID().toString().substring(0,8);
+   String owner="visual-"+suffix;
+   campus.createClub("Visual club "+suffix,"Technology","A club",owner,"strong-test-pass-123");
+   long club=((Number)campus.ownClub(owner).get("id")).longValue();
+   String publicPath="/clubs/"+club+"/visual/LOGO";
+   var stream=new ByteArrayOutputStream();
+   ImageIO.write(new BufferedImage(8,8,BufferedImage.TYPE_INT_RGB),"png",stream);
+   var file=new MockMultipartFile("file","test.png","image/png",stream.toByteArray());
+   mvc.perform(multipart("/club/visuals").file(file).param("kind","LOGO").with(user(owner).roles("CLUB")))
+      .andExpect(status().isForbidden());
+   mvc.perform(multipart("/club/visuals").file(file).param("kind","LOGO").with(user("ade-demo").roles("ADE")).with(csrf()))
+      .andExpect(status().isForbidden());
+   mvc.perform(multipart("/club/visuals").file(file).param("kind","LOGO").with(user(owner).roles("CLUB")).with(csrf()))
+      .andExpect(status().is3xxRedirection());
+   long pending=db.queryForObject("select id from campus_club_visual where club_id=? and status='PENDING'",Long.class,club);
+   mvc.perform(get(publicPath)).andExpect(status().isNotFound());
+   mvc.perform(get("/ade/club-visuals/"+pending+"/image").with(user(owner).roles("CLUB"))).andExpect(status().isForbidden());
+   mvc.perform(post("/ade/club-visuals/"+pending).param("decision","APPROVED").with(user(owner).roles("CLUB")).with(csrf()))
+      .andExpect(status().isForbidden());
+   mvc.perform(post("/ade/club-visuals/"+pending).param("decision","APPROVED").with(user("ade-demo").roles("ADE")))
+      .andExpect(status().isForbidden());
+   visuals.upload(owner,"LOGO",file);
+   assertThrows(ResponseStatusException.class,()->visuals.moderate(pending,"APPROVED"));
+   long replacement=db.queryForObject("select id from campus_club_visual where club_id=? and status='PENDING'",Long.class,club);
+   mvc.perform(post("/ade/club-visuals/"+replacement).param("decision","APPROVED").with(user("ade-demo").roles("ADE")).with(csrf()))
+      .andExpect(status().is3xxRedirection());
+   mvc.perform(get(publicPath)).andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"))
+      .andExpect(header().string("Cache-Control","no-store")).andExpect(header().string("X-Content-Type-Options","nosniff"));
+   byte[] approved=visuals.publicImage(club,"LOGO");
+   visuals.upload(owner,"LOGO",file);
+   assertArrayEquals(approved,visuals.publicImage(club,"LOGO"));
+   db.update("update campus_club set published=false where id=?",club);
+   mvc.perform(get(publicPath)).andExpect(status().isNotFound());
+   assertThrows(ResponseStatusException.class,()->visuals.upload(owner,"INVALID",file));
+   var fake=new MockMultipartFile("file","fake.png","image/png","not an image".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+   assertThrows(ResponseStatusException.class,()->visuals.upload(owner,"COVER",fake));
+   assertEquals(0L,db.queryForObject("select count(*) from campus_club_visual where club_id=? and kind='COVER'",Long.class,club));
+ }
 
  @Test void publicGalleryRequiresApprovalAndHandoverRevokesAccess() throws Exception{
    String suffix=UUID.randomUUID().toString().substring(0,8);

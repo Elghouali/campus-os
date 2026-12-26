@@ -17,7 +17,7 @@
 
 </div>
 
-> **État au 8 décembre 2026 — pilote local en validation finale.** Ce README présente le produit développé sur les branches de travail. Les PR [#1 Campus V1.5](https://github.com/Elghouali/campus-os/pull/1) et [#2 Data V1.6](https://github.com/Elghouali/campus-os/pull/2) ont passé leurs derniers contrôles CI, mais ne sont pas fusionnées dans `main`. Les données de démonstration sont fictives. CampusOS n'est pas encore autorisé pour une exploitation institutionnelle.
+> **État au 26 décembre 2026 — pilote local.** V1.5 et V1.6 sont fusionnées dans `main`. V1.6.1 (refonte frontend) a passé la recette CI sur `62607e5` ; la [PR #8](https://github.com/Elghouali/campus-os/pull/8) porte la livraison. Données fictives uniquement ; aucune autorisation d'exploitation institutionnelle.
 
 ## 01 · Problématique et vision
 
@@ -37,7 +37,7 @@ CampusOS propose un socle commun pour gérer ces opérations, enregistrer leurs 
 
 ## 02 · Aperçu du produit
 
-Les images suivantes proviennent des véritables tests Chromium exécutés dans la [CI du 8 décembre 2026](https://github.com/Elghouali/campus-os/actions/runs/48058357804). Elles présentent l'interface actuelle avec son identité visuelle historique « ENSET Campus » et des enregistrements fictifs de recette.
+Les images suivantes proviennent des véritables tests Chromium exécutés dans la [CI du 8 décembre 2026](https://github.com/Elghouali/campus-os/actions/runs/48058357804). Elles présentent l'interface historique V1.6 avec son identité visuelle historique « ENSET Campus » et des enregistrements fictifs de recette.
 
 ### Portail public et disponibilités
 
@@ -53,6 +53,10 @@ Les images suivantes proviennent des véritables tests Chromium exécutés dans 
 </table>
 
 [Captures de recette originales et rapport de performance (artefact CI, disponibilité limitée)](https://github.com/Elghouali/campus-os/actions/runs/48058357804)
+
+### Refonte V1.6.1
+
+Navigation responsive Club/ADE, annuaire public, profils de clubs, logos et couvertures modérés, édition des brouillons. [Recette Chromium V1.6.1 et captures CI](https://github.com/Elghouali/campus-os/actions/runs/48198221373) (artefacts à durée limitée). [Preuves et limites des tests](docs/frontend-testing-v1.6.1.md).
 
 ## 03 · Fonctionnalités
 
@@ -175,7 +179,7 @@ Le benchmark est un test de lectures publiques sur un runner CI, pas un engageme
 
 ## 09 · Organisation du dépôt applicatif
 
-La structure ci-dessous correspond à la branche `feat/data-platform`, pas encore au contenu de `main`.
+La structure ci-dessous correspond à la branche `feat/data-platform`, également intégré dans `main` depuis la fusion V1.6.
 
 ```text
 campus-os/
@@ -197,7 +201,7 @@ campus-os/
 Prérequis : Git, accès au dépôt, Docker Engine ou Docker Desktop et Compose V2. Aucun Java ni Maven n'est requis pour exécuter la démo via Compose.
 
 ```bash
-git clone --branch feat/data-platform https://github.com/Elghouali/campus-os.git
+git clone https://github.com/Elghouali/campus-os.git
 cd campus-os
 ```
 
@@ -249,8 +253,9 @@ Pour arrêter le pilote avec Data : `docker compose -f compose.yaml -f compose.d
 | Version | Objectif | État |
 |---|---|---|
 | V1.0–V1.4 | Disponibilités, portail, événements, demandes, allocations | Implémenté |
-| V1.5 | Gestion Campus, résilience, audit et sécurité | CI validée, acceptation/merge en attente |
+| V1.5 | Gestion Campus, résilience, audit et sécurité | Fusionnée |
 | V1.6 | Collecte de métriques, Data API et indépendance | CI validée, acceptation/merge en attente |
+| V1.6.1 | Refonte frontend, profils publics, modération des visuels | Recette CI validée ; livraison en cours |
 | V1.7 | Observabilité avancée : hôte, conteneurs, PostgreSQL, alertes et historique | Prochaine étape après stabilisation |
 | V1.8 | Logs et traces distribuées, corrélation | Planifié |
 | V1.9 | Pipelines ETL/ELT, données métier, qualité et stockage analytique | Planifié |

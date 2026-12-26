@@ -2,11 +2,8 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Disponibilités · ENSET Réservations</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
-<body><main>
-  <header class="topbar">
-    <p class="eyebrow">ENSET CAMPUS · DÉMONSTRATION</p><a th:href="@{/workspace}">Mon espace</a><a th:href="@{/}">Portail public</a>
-    <form th:action="@{/logout}" method="post"><button class="secondary" type="submit">Se déconnecter</button></form>
-  </header>
+<body class="workspace"><aside th:replace="~{fragments/layout :: sidebar}"></aside><main class="workspace-main"><header th:replace="~{fragments/layout :: topbar}"></header>
+  
   <h1>Disponibilité des ressources</h1>
   <p>Consultez les salles, le terrain et les quantités de matériel par créneau.</p>
   <form th:action="@{/disponibilites}" method="get" class="filters">
